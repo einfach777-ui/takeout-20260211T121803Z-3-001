@@ -909,16 +909,7 @@
                 <button class="btn btn-outline btn-block btn-sm" id="btnExport">💾 Fortschritt speichern</button>
             </div>
         </div>
-        <!-- Audio Test Card -->
-        <div class="card" id="audioTestCard">
-            <div class="section-title">Audio testen</div>
-            <p class="info-text">Lege eine Audiodatei in <strong>audio/sample.mp3</strong> oder passe den <code>src</code>-Pfad an.</p>
-            <audio id="sampleAudio" src="audio/sample.mp3" preload="metadata"></audio>
-            <div class="btn-row" style="margin-top:0.5rem;">
-                <button class="btn btn-primary" id="btnPlayAudio">▶ Abspielen</button>
-                <button class="btn btn-outline" id="btnPauseAudio">⏸ Pause</button>
-            </div>
-        </div>
+        <!-- Audio Test Card removed (kept backup in index.html.bak) -->
         <!-- Quiz Card -->
         <div class="card" id="quizCardContainer" style="display: none;">
             <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
@@ -1640,56 +1631,13 @@
             // document.getElementById('btnStartLoop').style.display = 'none';
         }
 
-        function speak(text, lang) {
-            if (!text || text === '—') return;
-            if (!('speechSynthesis' in window)) {
-                showToast('Sprachausgabe nicht verfügbar');
-                return;
-            }
-            try {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = lang;
-                const voice = availableVoices.find(v => v.lang === lang);
-                if (voice) utterance.voice = voice;
-                utterance.rate = 1.0;
+        // Duplicate `speak()` removed — use unified `playWord()` instead.
 
-                utterance.onerror = (e) => {
-                    showToast('TTS Error: ' + (e.error || 'Unknown'));
-                };
-
-                window.speechSynthesis.speak(utterance);
-            } catch (e) {
-                showToast('TTS Exception: ' + e.message);
-            }
-        }
-
-        // Unified play wrapper: Web TTS -> Cordova -> Capacitor -> MP3 fallback
+        // Unified play wrapper: Preferred order for APK: Capacitor Native → Web Speech API → MP3 fallback
         async function playWord(text, lang = 'de-DE') {
             if (!text || text === '—') return;
 
-            // 1) Web Speech API (browser)
-            if ('speechSynthesis' in window) {
-                try {
-                    window.speechSynthesis.cancel();
-                    const u = new SpeechSynthesisUtterance(text);
-                    u.lang = lang;
-                    window.speechSynthesis.speak(u);
-                    return;
-                } catch (e) {
-                    console.warn('Web TTS failed', e);
-                }
-            }
-
-            // 2) Cordova TTS
-            if (window.TTS && typeof window.TTS.speak === 'function') {
-                try {
-                    window.TTS.speak({ text, locale: lang, rate: 1.0 }, () => {}, (err) => { console.warn('Cordova TTS err', err); });
-                    return;
-                } catch (e) { console.warn('Cordova TTS failed', e); }
-            }
-
-            // 3) Capacitor TTS (if plugin exposed on global)
+            // 1) Prefer Capacitor native TextToSpeech in the APK
             try {
                 if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
                     await window.Capacitor.Plugins.TextToSpeech.speak({ text, lang, rate: 1.0, pitch: 1.0 });
@@ -1697,7 +1645,18 @@
                 }
             } catch (e) { console.warn('Capacitor TTS failed', e); }
 
-            // 4) MP3 fallback: audio/<slug>.mp3
+            // 2) Web Speech API (browser fallback)
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = lang;
+                    window.speechSynthesis.speak(u);
+                    return;
+                } catch (e) { console.warn('Web TTS failed', e); }
+            }
+
+            // 3) MP3 fallback: audio/<slug>.mp3
             try {
                 const name = String(text).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
                     .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -2087,33 +2046,7 @@
             reader.readAsText(file, 'UTF-8');
         });
 
-        // ========== AUDIO TEST HANDLER ==========
-        const sampleAudio = document.getElementById('sampleAudio');
-        const btnPlayAudio = document.getElementById('btnPlayAudio');
-        const btnPauseAudio = document.getElementById('btnPauseAudio');
-
-        if (btnPlayAudio) {
-            btnPlayAudio.addEventListener('click', async () => {
-                try {
-                    if (sampleAudio) {
-                        const p = sampleAudio.play();
-                        if (p && p.then) await p;
-                        showToast('▶ Audio abgespielt');
-                    } else showToast('Audio-Element nicht gefunden');
-                } catch (e) {
-                    showToast('Fehler beim Abspielen: ' + (e.message || e));
-                }
-            });
-        }
-
-        if (btnPauseAudio) {
-            btnPauseAudio.addEventListener('click', () => {
-                if (sampleAudio && !sampleAudio.paused) {
-                    sampleAudio.pause();
-                    showToast('⏸ Pausiert');
-                }
-            });
-        }
+        // Audio test handlers removed (temporary test code). Backup preserved as `index.html.bak`.
 
         // ========== INIT ==========
         try {
