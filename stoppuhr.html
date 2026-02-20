@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stoppuhr</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #eee;
+    }
+    .container {
+      text-align: center;
+      padding: 2rem;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 1rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    h1 {
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+    .display {
+      font-size: 3.5rem;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
+      margin-bottom: 2rem;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(100, 200, 255, 0.3);
+    }
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      font-size: 1rem;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-start {
+      background: #22c55e;
+      color: white;
+    }
+    .btn-stop {
+      background: #ef4444;
+      color: white;
+    }
+    .btn-reset {
+      background: #64748b;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Stoppuhr</h1>
+    <div class="display" id="display">00:00:00.00</div>
+    <div class="controls">
+      <button class="btn-start" id="btnStart">Start</button>
+      <button class="btn-stop" id="btnStop" disabled>Stopp</button>
+      <button class="btn-reset" id="btnReset">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById('display');
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+    const btnReset = document.getElementById('btnReset');
+
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval = null;
+
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const centis = Math.floor((ms % 1000) / 10);
+      return [
+        hours.toString().padStart(2, '0'),
+        minutes.toString().padStart(2, '0'),
+        seconds.toString().padStart(2, '0') + '.' + centis.toString().padStart(2, '0')
+      ].join(':');
+    }
+
+    function updateDisplay() {
+      const now = Date.now();
+      const ms = elapsedTime + (startTime ? now - startTime : 0);
+      display.textContent = formatTime(ms);
+    }
+
+    function start() {
+      startTime = Date.now();
+      timerInterval = setInterval(updateDisplay, 10);
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+    }
+
+    function stop() {
+      clearInterval(timerInterval);
+      elapsedTime += Date.now() - startTime;
+      startTime = 0;
+      timerInterval = null;
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+    }
+
+    function reset() {
+      stop();
+      elapsedTime = 0;
+      display.textContent = '00:00:00.00';
+    }
+
+    btnStart.addEventListener('click', start);
+    btnStop.addEventListener('click', stop);
+    btnReset.addEventListener('click', reset);
+  </script>
+</body>
+</html>

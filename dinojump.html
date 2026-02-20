@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dino Jump</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap');
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #87ceeb;
+      overflow: hidden;
+    }
+    .game-wrapper {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 
+        0 0 0 4px #ff6b9d,
+        0 20px 60px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    #gameCanvas {
+      display: block;
+      background: transparent;
+    }
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .ui {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #2d5a27;
+      text-shadow: 
+        1px 1px 0 #fff,
+        -1px -1px 0 rgba(0,0,0,0.1);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .game-over {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 2rem 2.5rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      border: 3px solid #ff6b9d;
+      z-index: 10;
+      pointer-events: auto;
+      display: none;
+    }
+    .game-over.show {
+      display: block;
+    }
+    .game-over h2 {
+      color: #e74c3c;
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .game-over .final-score {
+      color: #2d5a27;
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .game-over .hint {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 1rem;
+    }
+    .btn-restart {
+      margin-top: 1rem;
+      padding: 0.75rem 1.5rem;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #16a34a;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .btn-restart:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #16a34a;
+    }
+    .btn-restart:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #16a34a;
+    }
+    .start-hint {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #2d5a27;
+      font-size: 1.25rem;
+      font-weight: 800;
+      text-shadow: 1px 1px 0 rgba(255,255,255,0.8);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .start-hint.hide {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="800" height="300"></canvas>
+    <div class="overlay">
+      <div class="ui">Punkte: <span id="score">0</span></div>
+      <div class="start-hint" id="startHint">Leertaste zum Starten</div>
+      <div class="game-over" id="gameOver">
+        <h2>Game Over!</h2>
+        <div class="final-score">Punkte: <span id="finalScore">0</span></div>
+        <button class="btn-restart" id="btnRestart">Nochmal spielen</button>
+        <div class="hint">Leertaste zum Springen</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const finalScoreEl = document.getElementById('finalScore');
+    const gameOverEl = document.getElementById('gameOver');
+    const startHintEl = document.getElementById('startHint');
+    const btnRestart = document.getElementById('btnRestart');
+
+    const GRAVITY = 0.8;
+    const JUMP_FORCE = -14;
+    const GROUND_Y = 240;
+    const DINO_WIDTH = 40;
+    const DINO_HEIGHT = 50;
+    const GAME_SPEED = 6;
+    const OBSTACLE_MIN_GAP = 400;
+    const OBSTACLE_MAX_GAP = 700;
+
+    let gameRunning = false;
+    let gameOver = false;
+    let score = 0;
+    let dino = {
+      x: 80,
+      y: GROUND_Y - DINO_HEIGHT,
+      vy: 0,
+      width: DINO_WIDTH,
+      height: DINO_HEIGHT
+    };
+    let obstacles = [];
+    let lastObstacleTime = 0;
+    let groundOffset = 0;
+    let cloudOffset = 0;
+    let bgPhase = 0;
+    let frameCount = 0;
+
+    const obstacleTypes = [
+      { width: 25, height: 50, draw: drawCactus },
+      { width: 35, height: 40, draw: drawCactus2 },
+      { width: 30, height: 35, draw: drawBlock }
+    ];
+
+    function drawSky() {
+      bgPhase += 0.002;
+      const hue1 = 200 + Math.sin(bgPhase) * 15;
+      const hue2 = 280 + Math.cos(bgPhase * 0.7) * 20;
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, `hsl(${hue1}, 70%, 75%)`);
+      grad.addColorStop(0.5, `hsl(${210 + Math.sin(bgPhase * 0.5) * 10}, 60%, 85%)`);
+      grad.addColorStop(1, `hsl(${hue2}, 50%, 88%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawSun() {
+      const sunX = 120 + Math.sin(bgPhase * 2) * 5;
+      const sunY = 50 + Math.cos(bgPhase * 2) * 5;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 45);
+      sunGrad.addColorStop(0, '#fff9c4');
+      sunGrad.addColorStop(0.4, '#ffeb3b');
+      sunGrad.addColorStop(0.7, '#ffc107');
+      sunGrad.addColorStop(1, 'rgba(255, 193, 7, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffeb3b';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawClouds() {
+      cloudOffset -= GAME_SPEED * 0.3;
+      const cloudPositions = [
+        [100, 40], [350, 70], [550, 35], [750, 60], [950, 45]
+      ];
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      cloudPositions.forEach(([baseX, y]) => {
+        const x = ((baseX + cloudOffset) % (canvas.width + 200)) - 100;
+        ctx.beginPath();
+        ctx.arc(x, y, 25, 0, Math.PI * 2);
+        ctx.arc(x + 30, y, 30, 0, Math.PI * 2);
+        ctx.arc(x + 60, y, 25, 0, Math.PI * 2);
+        ctx.arc(x + 30, y - 15, 20, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawGround() {
+      groundOffset -= GAME_SPEED;
+      if (groundOffset < -80) groundOffset = 0;
+
+      const stripeColors = ['#fbbf24', '#f59e0b', '#fcd34d', '#fde68a', '#fbbf24'];
+      for (let i = -2; i < canvas.width / 80 + 2; i++) {
+        const x = i * 80 + groundOffset;
+        ctx.fillStyle = stripeColors[Math.abs(i) % stripeColors.length];
+        ctx.fillRect(x, GROUND_Y, 80, canvas.height - GROUND_Y);
+      }
+
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      for (let i = -2; i < canvas.width / 80 + 2; i++) {
+        const x = i * 80 + groundOffset;
+        ctx.beginPath();
+        ctx.moveTo(x, GROUND_Y);
+        ctx.lineTo(x + 80, GROUND_Y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(0, GROUND_Y + 3, canvas.width, 8);
+    }
+
+    function drawMountains() {
+      ctx.fillStyle = 'rgba(134, 239, 172, 0.4)';
+      const peaks = [
+        [0, 300, 200, 150, 400, 300],
+        [150, 300, 350, 120, 550, 300],
+        [400, 300, 600, 100, 800, 300],
+        [-100, 300, 100, 180, 300, 300]
+      ];
+      peaks.forEach(([x1, y1, x2, y2, x3, y3]) => {
+        const offset = (frameCount * 0.5) % 800;
+        ctx.beginPath();
+        ctx.moveTo(x1 - offset, y1);
+        ctx.lineTo(x2 - offset, y2);
+        ctx.lineTo(x3 - offset, y3);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+
+    function drawDino() {
+      const x = dino.x;
+      const y = dino.y;
+      const legFrame = Math.floor(frameCount / 8) % 2;
+
+      ctx.save();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      const r = 8, rx = x + 5, ry = y + 15, rw = 30, rh = 35;
+      ctx.moveTo(rx + r, ry);
+      ctx.lineTo(rx + rw - r, ry);
+      ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+      ctx.lineTo(rx + rw, ry + rh - r);
+      ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+      ctx.lineTo(rx + r, ry + rh);
+      ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+      ctx.lineTo(rx, ry + r);
+      ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(x + 20, y + 5, 12, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#166534';
+      ctx.beginPath();
+      ctx.ellipse(x + 32, y + 8, 4, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + 25);
+      ctx.lineTo(x + 2, y + 45 - (legFrame * 4));
+      ctx.lineTo(x + 10, y + 45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x + 32, y + 40);
+      ctx.lineTo(x + 38, y + 48 - (legFrame * 4));
+      ctx.lineTo(x + 42, y + 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.moveTo(x + 35, y + 2);
+      ctx.lineTo(x + 45, y + 5);
+      ctx.lineTo(x + 42, y + 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCactus(ctx, x, y, w, h) {
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#166534';
+      ctx.lineWidth = 2;
+      ctx.fillRect(x + w * 0.3, y + h * 0.3, w * 0.4, h);
+      ctx.strokeRect(x + w * 0.3, y + h * 0.3, w * 0.4, h);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(x + w * 0.15, y + h * 0.5, w * 0.25, h * 0.4);
+      ctx.fillRect(x + w * 0.6, y + h * 0.35, w * 0.2, h * 0.35);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h * 0.2, w * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawCactus2(ctx, x, y, w, h) {
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(x + w * 0.25, y + h * 0.2, w * 0.5, h);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(x, y + h * 0.5, w * 0.3, h * 0.35);
+      ctx.fillRect(x + w * 0.7, y + h * 0.4, w * 0.25, h * 0.4);
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + 12, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBlock(ctx, x, y, w, h) {
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, '#f97316');
+      grad.addColorStop(0.5, '#ea580c');
+      grad.addColorStop(1, '#c2410c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fillRect(x + 4, y + 4, w - 8, 6);
+    }
+
+    function spawnObstacle() {
+      const type = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+      obstacles.push({
+        x: canvas.width,
+        y: GROUND_Y - type.height,
+        ...type
+      });
+    }
+
+    function update() {
+      if (!gameRunning || gameOver) return;
+
+      frameCount++;
+
+      dino.vy += GRAVITY;
+      dino.y += dino.vy;
+      if (dino.y >= GROUND_Y - DINO_HEIGHT) {
+        dino.y = GROUND_Y - DINO_HEIGHT;
+        dino.vy = 0;
+      }
+
+      const now = Date.now();
+      if (obstacles.length === 0 || (now - lastObstacleTime > OBSTACLE_MIN_GAP && Math.random() < 0.02)) {
+        const lastObstacle = obstacles[obstacles.length - 1];
+        const gap = OBSTACLE_MIN_GAP + Math.random() * (OBSTACLE_MAX_GAP - OBSTACLE_MIN_GAP);
+        if (!lastObstacle || lastObstacle.x < canvas.width - gap) {
+          spawnObstacle();
+          lastObstacleTime = now;
+        }
+      }
+
+      obstacles.forEach(obs => {
+        obs.x -= GAME_SPEED;
+      });
+      obstacles = obstacles.filter(obs => obs.x + obs.width > 0);
+
+      score = Math.floor(frameCount / 5);
+      scoreEl.textContent = score;
+
+      obstacles.forEach(obs => {
+        const margin = 8;
+        if (dino.x + dino.width - margin > obs.x &&
+            dino.x + margin < obs.x + obs.width &&
+            dino.y + dino.height - margin > obs.y &&
+            dino.y + margin < obs.y + obs.height) {
+          gameOver = true;
+          finalScoreEl.textContent = score;
+          gameOverEl.classList.add('show');
+        }
+      });
+    }
+
+    function draw() {
+      drawSky();
+      drawSun();
+      drawMountains();
+      drawClouds();
+      drawGround();
+
+      obstacles.forEach(obs => {
+        obs.draw(ctx, obs.x, obs.y, obs.width, obs.height);
+      });
+
+      drawDino();
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function jump() {
+      if (!gameRunning) {
+        gameRunning = true;
+        startHintEl.classList.add('hide');
+        return;
+      }
+      if (gameOver) return;
+      if (dino.y >= GROUND_Y - DINO_HEIGHT - 2) {
+        dino.vy = JUMP_FORCE;
+      }
+    }
+
+    function reset() {
+      gameRunning = true;
+      gameOver = false;
+      dino.y = GROUND_Y - DINO_HEIGHT;
+      dino.vy = 0;
+      obstacles = [];
+      frameCount = 0;
+      score = 0;
+      lastObstacleTime = 0;
+      scoreEl.textContent = '0';
+      gameOverEl.classList.remove('show');
+      startHintEl.classList.add('hide');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    btnRestart.addEventListener('click', () => {
+      reset();
+    });
+
+    gameLoop();
+  </script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mahjong Solitaire Pro</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&family=Nunito:wght@600;700&display=swap');
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #14532d 0%, #166534 50%, #15803d 100%);
+      color: #1a1a1a;
+      padding: 1rem;
+    }
+    h1 {
+      color: #fef08a;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 0.5rem;
+      font-size: 1.5rem;
+    }
+    .remaining {
+      color: #fef08a;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+    .game-container {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .board {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      position: relative;
+    }
+    .tile-layer {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .tile-layer:last-child {
+      margin-bottom: 0;
+    }
+    .tile-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      min-height: 44px;
+    }
+    .tile-slot {
+      width: 40px;
+      height: 40px;
+      position: relative;
+    }
+    .tile {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(145deg, #fef9c3 0%, #fef08a 50%, #fde047 100%);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      user-select: none;
+      border: 2px solid #eab308;
+    }
+    .tile.layer-0 {
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.8);
+    }
+    .tile.layer-1 {
+      box-shadow: 0 6px 12px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.9);
+      transform: translateY(-2px);
+    }
+    .tile:hover:not(.blocked) {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+    }
+    .tile.layer-1:hover:not(.blocked) {
+      transform: translateY(-5px);
+    }
+    .tile.selected {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.5);
+      transform: scale(1.08);
+    }
+    .tile.blocked {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .tile.free:not(.blocked) {
+      opacity: 1;
+    }
+    .layer-label {
+      font-size: 0.65rem;
+      color: rgba(254,240,138,0.8);
+      margin-bottom: 2px;
+      text-align: center;
+    }
+    .controls {
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .btn-restart {
+      padding: 0.6rem 1.25rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #fef08a, #fde047);
+      color: #14532d;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .btn-restart:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 12px rgba(0,0,0,0.25);
+    }
+    .btn-restart:active {
+      transform: translateY(0);
+    }
+    .message {
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #fef08a;
+      min-height: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mahjong Solitaire Pro</h1>
+  <div class="remaining">Verbleibende Paare: <span id="remainingPairs">0</span></div>
+  <div class="game-container">
+    <div class="board" id="board"></div>
+    <div class="message" id="message">Klicke zwei gleiche freie Steine zum Entfernen</div>
+    <div class="controls">
+      <button class="btn-restart" id="btnRestart">Neu starten</button>
+    </div>
+  </div>
+
+  <script>
+    const SYMBOLS = ['🀄', '🀅', '🀆', '🀇', '🀈', '🀉', '🀊', '🀋', '🀌', '🀍', '🀎', '🀏', '🀐', '🀑', '🀒', '🀓', '🀔', '🀕', '🀖', '🀗'];
+    const LAYOUT = {
+      layer0: [
+        [1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1]
+      ],
+      layer1: [
+        [0,0,1,1,1,1,1,1,0,0],
+        [0,0,0,1,1,1,1,0,0,0],
+        [0,0,0,0,1,1,0,0,0,0]
+      ]
+    };
+
+    let tiles = [];
+    let selectedTile = null;
+    let tileElements = new Map();
+
+    function createTiles() {
+      const positions = [];
+      [LAYOUT.layer0, LAYOUT.layer1].forEach((grid, layer) => {
+        grid.forEach((row, rowIdx) => {
+          row.forEach((cell, colIdx) => {
+            if (cell) positions.push({ layer, row: rowIdx, col: colIdx });
+          });
+        });
+      });
+      const pairCount = positions.length / 2;
+      const symbols = [];
+      for (let i = 0; i < pairCount; i++) {
+        const sym = SYMBOLS[i % SYMBOLS.length];
+        symbols.push(sym, sym);
+      }
+      for (let i = symbols.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [symbols[i], symbols[j]] = [symbols[j], symbols[i]];
+      }
+      tiles = positions.map((pos, i) => ({
+        id: i,
+        ...pos,
+        symbol: symbols[i],
+        removed: false
+      }));
+    }
+
+    function hasTileAt(layer, col, row) {
+      return tiles.some(t => !t.removed && t.layer === layer && t.col === col && t.row === row);
+    }
+
+    function isFree(tile) {
+      if (tile.removed) return false;
+      if (hasTileAt(tile.layer + 1, tile.col, tile.row)) return false;
+      const left = hasTileAt(tile.layer, tile.col - 1, tile.row);
+      const right = hasTileAt(tile.layer, tile.col + 1, tile.row);
+      return !left || !right;
+    }
+
+    function getTileAt(layer, col, row) {
+      return tiles.find(t => !t.removed && t.layer === layer && t.col === col && t.row === row);
+    }
+
+    function getRemainingPairs() {
+      return Math.ceil(tiles.filter(t => !t.removed).length / 2);
+    }
+
+    function updateRemainingDisplay() {
+      document.getElementById('remainingPairs').textContent = getRemainingPairs();
+    }
+
+    function render() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      tileElements.clear();
+
+      [LAYOUT.layer0, LAYOUT.layer1].forEach((grid, layer) => {
+        const layerDiv = document.createElement('div');
+        layerDiv.className = 'tile-layer';
+        const label = document.createElement('div');
+        label.className = 'layer-label';
+        label.textContent = layer === 0 ? 'Schicht 1 (unten)' : 'Schicht 2 (oben)';
+        layerDiv.appendChild(label);
+
+        grid.forEach((row, rowIdx) => {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'tile-row';
+          row.forEach((cell, colIdx) => {
+            const slot = document.createElement('div');
+            slot.className = 'tile-slot';
+            if (cell) {
+              const tile = getTileAt(layer, colIdx, rowIdx);
+              if (tile) {
+                const el = document.createElement('div');
+                el.className = 'tile layer-' + layer;
+                el.textContent = tile.symbol;
+                el.dataset.id = tile.id;
+                if (!isFree(tile)) el.classList.add('blocked');
+                else el.classList.add('free');
+                if (selectedTile && selectedTile.id === tile.id) el.classList.add('selected');
+                el.addEventListener('click', () => handleClick(tile));
+                slot.appendChild(el);
+                tileElements.set(tile.id, el);
+              }
+            }
+            rowDiv.appendChild(slot);
+          });
+          layerDiv.appendChild(rowDiv);
+        });
+        board.appendChild(layerDiv);
+      });
+    }
+
+    function updateTileStates() {
+      tiles.filter(t => !t.removed).forEach(t => {
+        const el = tileElements.get(t.id);
+        if (el) {
+          el.classList.toggle('blocked', !isFree(t));
+          el.classList.toggle('free', isFree(t));
+          el.classList.toggle('selected', selectedTile && selectedTile.id === t.id);
+        }
+      });
+    }
+
+    function handleClick(tile) {
+      if (tile.removed) return;
+      if (!isFree(tile)) return;
+
+      if (selectedTile === null) {
+        selectedTile = tile;
+        updateTileStates();
+        document.getElementById('message').textContent = 'Wähle den passenden Stein';
+        return;
+      }
+
+      if (selectedTile.id === tile.id) {
+        selectedTile = null;
+        updateTileStates();
+        document.getElementById('message').textContent = 'Klicke zwei gleiche freie Steine';
+        return;
+      }
+
+      if (selectedTile.symbol === tile.symbol) {
+        selectedTile.removed = true;
+        tile.removed = true;
+        selectedTile = null;
+        render();
+        updateRemainingDisplay();
+        const remaining = tiles.filter(t => !t.removed).length;
+        if (remaining === 0) {
+          document.getElementById('message').textContent = 'Gewonnen! Alle Steine entfernt.';
+          document.getElementById('board').style.pointerEvents = 'none';
+        } else {
+          document.getElementById('message').textContent = 'Klicke zwei gleiche freie Steine';
+          updateTileStates();
+        }
+      } else {
+        selectedTile = tile;
+        updateTileStates();
+        document.getElementById('message').textContent = 'Wähle den passenden Stein';
+      }
+    }
+
+    function init() {
+      createTiles();
+      document.getElementById('board').style.pointerEvents = 'auto';
+      document.getElementById('message').textContent = 'Klicke zwei gleiche freie Steine zum Entfernen';
+      selectedTile = null;
+      tileElements.clear();
+      render();
+      updateRemainingDisplay();
+    }
+
+    document.getElementById('btnRestart').addEventListener('click', init);
+    init();
+  </script>
+</body>
+</html>

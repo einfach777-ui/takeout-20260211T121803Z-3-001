@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3b82f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Strawars Lernkartei</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-gradient: linear-gradient(180deg, #fef9c3 0%, #fef08a 40%, #fde047 100%);
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --blue: #3b82f6;
+            --blue-dark: #1e3a8a;
+            --blue-light: #dbeafe;
+            --green: #22c55e;
+            --green-dark: #16a34a;
+            --green-light: #dcfce7;
+            --yellow: #fef3c7;
+            --yellow-dark: #f59e0b;
+            --gray: #64748b;
+            --gray-light: #f1f5f9;
+            --border: rgba(59, 130, 246, 0.3);
+            --shadow: rgba(30, 58, 138, 0.12);
+            --toast-bg: #1e3a8a;
+            --modal-overlay: rgba(0, 0, 0, 0.5);
+            --header-bg: rgba(254, 249, 195, 0.95);
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+        }
+
+        [data-theme="dark"] {
+            --bg-gradient: linear-gradient(180deg, #0f172a 0%, #1e293b 40%, #334155 100%);
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --blue: #60a5fa;
+            --blue-dark: #3b82f6;
+            --blue-light: #1e3a5c;
+            --green: #4ade80;
+            --green-dark: #22c55e;
+            --green-light: #164320;
+            --yellow: #423615;
+            --yellow-dark: #f59e0b;
+            --gray: #94a3b8;
+            --gray-light: #334155;
+            --border: rgba(96, 165, 250, 0.3);
+            --shadow: rgba(0, 0, 0, 0.3);
+            --toast-bg: #3b82f6;
+            --modal-overlay: rgba(0, 0, 0, 0.7);
+            --header-bg: rgba(15, 23, 42, 0.95);
+            --danger: #f87171;
+            --danger-light: #451a1a;
+        }
+
+        html {
+            -webkit-tap-highlight-color: transparent;
+            height: 100%;
+            overflow: hidden;
+            /* Prevent body scroll */
+        }
+
+        body {
+            font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+            height: 100%;
+            overflow: hidden;
+            /* Prevent body scroll */
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            /* Remove padding-top, handle in layout */
+            padding: 0;
+            transition: background 0.3s ease, color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-header {
+            flex-shrink: 0;
+            /* Header doesn't shrink */
+            height: 60px;
+            background: var(--header-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1rem;
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+            /* Removed position: fixed */
+        }
+
+        .header-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+            text-align: center;
+            flex: 1;
+        }
+
+        .header-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--blue);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .header-btn:active {
+            transform: scale(0.9);
+            background: rgba(59, 130, 246, 0.25);
+        }
+
+        .app-content {
+            flex: 1;
+            /* Take remaining space */
+            overflow-y: auto;
+            /* Scrollable content */
+            overflow-x: hidden;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 0.75rem;
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 2px solid var(--border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+            margin-bottom: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--blue);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--green);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-outline {
+            background: var(--bg-card);
+            color: var(--blue);
+            border: 2px solid var(--blue);
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-row .btn {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 0.65rem;
+            font-size: 0.8rem;
+            min-height: 38px;
+        }
+
+        .btn-icon {
+            padding: 0.6rem;
+            min-width: 44px;
+            font-size: 1.1rem;
+        }
+
+        .compact-btn-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .compact-btn-row .btn {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .input-row input {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--blue-light);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            min-height: 44px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            width: 100%;
+        }
+
+        .input-row input:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .progress-section {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 0.25rem;
+        }
+
+        .fach-pool {
+            background: var(--yellow);
+            border-color: var(--yellow-dark);
+        }
+
+        .fach-pool .fach-num {
+            color: #92400e;
+        }
+
+        .fach-pool .fach-count {
+            color: #d97706;
+        }
+
+        .session-section {
+            margin-top: 0.75rem;
+        }
+
+        .slider-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--blue-dark);
+            margin-bottom: 0.4rem;
+        }
+
+        .session-section input[type="range"] {
+            width: 100%;
+            height: 6px;
+            margin-bottom: 0.5rem;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--blue-light);
+            border-radius: 3px;
+        }
+
+        .session-section input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--blue);
+            cursor: pointer;
+        }
+
+        .fach {
+            background: var(--blue-light);
+            border-radius: 6px;
+            padding: 0.3rem 0.2rem;
+            text-align: center;
+            border: 1px solid var(--blue);
+        }
+
+        .fach-num {
+            font-size: 0.5rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+            margin-bottom: 0.1rem;
+        }
+
+        .fach-count {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--blue);
+        }
+
+        .quiz-card {
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.25rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            box-shadow: 0 4px 20px var(--shadow);
+            cursor: pointer;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .quiz-card:active {
+            transform: scale(0.99);
+        }
+
+        .quiz-word {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+            margin-bottom: 0.4rem;
+        }
+
+        .quiz-translation {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-top: 0.4rem;
+        }
+
+        .quiz-translation.hidden {
+            display: none;
+        }
+
+        .quiz-hint {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.6rem;
+            opacity: 0.8;
+        }
+
+        .quiz-line {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .speak-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s, transform 0.1s;
+            padding: 0.2rem;
+            display: flex;
+            /* Ensure button behaves nicely */
+        }
+
+        .speak-btn:hover {
+            opacity: 1;
+        }
+
+        .speak-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* FORCE VISIBILITY */
+        .speak-btn {
+            display: inline-flex !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        .lang-badge {
+            background: var(--blue-light);
+            color: var(--blue-dark);
+            border: 1px solid var(--blue);
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-right: 0.2rem;
+            user-select: none;
+        }
+
+        .lang-badge:active {
+            transform: scale(0.95);
+        }
+
+        .quiz-buttons {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 1rem;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+
+        .file-input-wrap {
+            position: relative;
+        }
+
+        .file-input-wrap input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            left: 0;
+            top: 0;
+        }
+
+        .edit-panel {
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background: var(--gray-light);
+            border-radius: 10px;
+            border: 2px solid var(--blue);
+            display: none;
+        }
+
+        .edit-panel.open {
+            display: block;
+        }
+
+        .edit-panel textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 0.75rem;
+            border: 2px solid var(--blue);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            resize: vertical;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .direction-switch {
+            display: flex;
+            background: var(--blue-light);
+            border-radius: 10px;
+            padding: 3px;
+            margin-bottom: 0.75rem;
+            border: 2px solid var(--blue);
+        }
+
+        .direction-switch button {
+            flex: 1;
+            padding: 0.5rem 0.75rem;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .direction-switch button.active {
+            background: var(--blue);
+            color: white;
+        }
+
+        .sub-box-section {
+            margin-bottom: 0.75rem;
+        }
+
+        .sub-box-section .section-title {
+            font-size: 0.8rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .sub-box-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0.25rem;
+        }
+
+        .sub-fach {
+            background: var(--blue-light);
+            border-radius: 6px;
+            padding: 0.4rem 0.2rem;
+            text-align: center;
+            border: 2px solid var(--blue);
+        }
+
+        .sub-fach.active {
+            background: var(--blue);
+            border-color: var(--blue-dark);
+        }
+
+        .sub-fach.completed {
+            background: var(--green-light);
+            border-color: var(--green);
+        }
+
+        .sub-fach-num {
+            font-size: 0.45rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+            margin-bottom: 0.1rem;
+        }
+
+        .sub-fach-count {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--blue);
+        }
+
+        .sub-fach.completed .sub-fach-count {
+            color: var(--green-dark);
+        }
+
+        .session-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            padding: 0.6rem;
+            background: var(--yellow);
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .session-stats span {
+            font-weight: 600;
+            color: var(--blue-dark);
+        }
+
+        .info-text {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.4rem;
+            line-height: 1.4;
+        }
+
+        .session-preview {
+            background: var(--gray-light);
+            border-radius: 6px;
+            padding: 0.4rem;
+            margin-top: 0.4rem;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            justify-content: center;
+            border: 1px dashed var(--border);
+        }
+
+        .session-preview-item {
+            font-weight: 600;
+            color: var(--blue-dark);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--modal-overlay);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 1.25rem;
+            max-width: 380px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+        }
+
+        .modal-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--gray-light);
+            border: none;
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-section {
+            margin-bottom: 1rem;
+        }
+
+        .modal-section-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--blue-dark);
+            margin-bottom: 0.4rem;
+        }
+
+        .modal-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-code {
+            background: var(--gray-light);
+            padding: 0.6rem 0.75rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--blue-dark);
+            margin: 0.4rem 0;
+            display: inline-block;
+        }
+
+        .modal-footer {
+            text-align: center;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+            margin-top: 0.75rem;
+        }
+
+        .modal-footer-brand {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--blue);
+            letter-spacing: 1px;
+        }
+
+        .confirm-modal .modal-title {
+            color: var(--danger);
+        }
+
+        .confirm-modal .modal-text {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            text-align: center;
+            padding: 0.75rem 0;
+        }
+
+        .confirm-modal .btn-cancel {
+            background: var(--gray-light);
+            color: var(--text-secondary);
+            border: 2px solid var(--gray);
+        }
+
+        .confirm-modal .btn-confirm {
+            background: var(--danger);
+            color: white;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--toast-bg);
+            color: white;
+            padding: 0.65rem 1.25rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            z-index: 2000;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Loop Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            color: #fff;
+            text-align: center;
+        }
+
+        .overlay.open {
+            display: flex;
+        }
+
+        .loop-content {
+            margin-bottom: 2rem;
+        }
+
+        .loop-word {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--blue-light);
+        }
+
+        .loop-translation {
+            font-size: 1.8rem;
+            color: #ddd;
+        }
+
+        .loop-controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .loop-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .loop-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .loop-btn.stop {
+            border-color: var(--red);
+            color: var(--red);
+        }
+    </style>
+        <link rel="manifest" href="manifest.json">
+    </head>
+
+<body>
+    <header class="app-header">
+        <button class="header-btn" id="btnTheme" title="Dark Mode">🌙</button>
+        <div class="header-title">Strawars Vokabeltrainer</div>
+        <button class="header-btn" id="btnInfo" title="Info">i</button>
+    </header>
+    <div class="app-content">
+        <!-- Import Card -->
+        <div class="card" id="importCard">
+            <div class="section-title">TXT-Datei laden</div>
+            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                Format: <code>Wort;Übersetzung</code> oder <code>Wort;Übersetzung;Fach</code>
+            </p>
+            <div class="info-text" style="margin-bottom: 0.6rem;">
+                Fach 0 = Pool, Fach 1-6 = Lernfortschritt, Fach 7 = fertig
+            </div>
+            <div class="file-input-wrap">
+                <input type="file" id="fileInput" accept=".txt,text/plain">
+                <button class="btn btn-primary btn-block" id="btnImport">📂 TXT-Datei laden</button>
+            </div>
+            <button class="btn btn-outline btn-block btn-sm" id="btnImportPaste" style="margin-top:0.5rem;">📋 Code
+                einfügen</button>
+            <div class="compact-btn-row">
+                <button class="btn btn-outline btn-sm" id="btnReset">🗑️ Leeren</button>
+                <button class="btn btn-outline btn-sm" id="btnEdit">✏️ Bearbeiten</button>
+                <button class="btn btn-outline btn-sm" id="btnNewDeck">📋 Neu</button>
+            </div>
+            <div class="edit-panel" id="editPanel">
+                <label style="font-size: 0.75rem; font-weight: 600; display: block; margin-bottom: 0.4rem;">Vokabeln
+                    bearbeiten</label>
+                <textarea id="editTextarea" placeholder="Haus;house&#10;Baum;tree;1"></textarea>
+                <div class="btn-row" style="margin-top: 0.5rem;">
+                    <button class="btn btn-primary btn-sm" id="btnSaveEdit">Speichern</button>
+                    <button class="btn btn-outline btn-sm" id="btnCancelEdit">Abbrechen</button>
+                </div>
+            </div>
+        </div>
+        <!-- Dashboard Card -->
+        <div class="card" id="dashboardCard">
+            <button id="btnResume" class="btn btn-success btn-block" style="display:none; margin-bottom: 0.75rem;">▶
+                Session fortsetzen</button>
+            <div class="section-title">Fächer-Übersicht</div>
+            <div class="progress-section">
+                <div class="fach fach-pool">
+                    <div class="fach-num">Pool</div>
+                    <div class="fach-count" id="count0">0</div>
+                </div>
+                <div class="fach">
+                    <div class="fach-num">1</div>
+                    <div class="fach-count" id="count1">0</div>
+                </div>
+                <div class="fach">
+                    <div class="fach-num">2</div>
+                    <div class="fach-count" id="count2">0</div>
+                </div>
+                <div class="fach">
+                    <div class="fach-num">3</div>
+                    <div class="fach-count" id="count3">0</div>
+                </div>
+                <div class="fach">
+                    <div class="fach-num">4</div>
+                    <div class="fach-count" id="count4">0</div>
+                </div>
+                <div class="fach">
+                    <div class="fach-num">5</div>
+                    <div class="fach-count" id="count5">0</div>
+                </div>
+                <div class="fach">
+                    <div class="fach-num">6</div>
+                    <div class="fach-count" id="count6">0</div>
+                </div>
+                <div class="fach" style="background: var(--green-light); border-color: var(--green);">
+                    <div class="fach-num" style="font-size: 0.6rem;">✓</div>
+                    <div class="fach-count" id="count7">0</div>
+                </div>
+            </div>
+            <div class="info-text" style="margin-bottom: 0.6rem;">Fach 7 = fertig gelernt</div>
+            <div class="session-section">
+                <label class="slider-label">Karten pro Session: <span id="sessionLimitValue">25</span></label>
+                <input type="range" id="sessionSlider" min="10" max="100" value="25">
+                <div id="sessionPreview" class="session-preview">
+                    <span class="session-preview-item">Vorschau...</span>
+                </div>
+                <button class="btn btn-primary btn-block" id="btnStartSession" style="margin-top: 0.5rem;">▶ Session
+                    starten</button>
+            </div>
+            <div class="info-text" style="margin-bottom: 0.75rem;">6 Sub-Fächer pro Session</div>
+            <div class="export-row">
+                <button class="btn btn-outline btn-block btn-sm" id="btnExport">💾 Fortschritt speichern</button>
+            </div>
+        </div>
+        <!-- Quiz Card -->
+        <div class="card" id="quizCardContainer" style="display: none;">
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <button id="btnPause" class="btn btn-outline btn-sm" style="flex: 1;">🏠 Dashboard</button>
+                <button id="btnStartLoop" class="btn btn-primary btn-sm"
+                    style="flex: 1; background-color: var(--blue-dark); border-color: var(--blue-dark);">🎧
+                    Audio-Loop</button>
+            </div>
+            <div class="section-title">Lern-Modus <span id="sessionProgress"></span></div>
+            <div class="session-stats">
+                <div>Aktiv: <span id="activeCount">0</span></div>
+                <div>Fertig: <span id="completedCount">0</span></div>
+            </div>
+            <div class="sub-box-section">
+                <div class="section-title">Session-Fächer</div>
+                <div class="sub-box-grid">
+                    <div class="sub-fach" id="subFach1">
+                        <div class="sub-fach-num">1</div>
+                        <div class="sub-fach-count" id="subCount1">0</div>
+                    </div>
+                    <div class="sub-fach" id="subFach2">
+                        <div class="sub-fach-num">2</div>
+                        <div class="sub-fach-count" id="subCount2">0</div>
+                    </div>
+                    <div class="sub-fach" id="subFach3">
+                        <div class="sub-fach-num">3</div>
+                        <div class="sub-fach-count" id="subCount3">0</div>
+                    </div>
+                    <div class="sub-fach" id="subFach4">
+                        <div class="sub-fach-num">4</div>
+                        <div class="sub-fach-count" id="subCount4">0</div>
+                    </div>
+                    <div class="sub-fach" id="subFach5">
+                        <div class="sub-fach-num">5</div>
+                        <div class="sub-fach-count" id="subCount5">0</div>
+                    </div>
+                    <div class="sub-fach" id="subFach6">
+                        <div class="sub-fach-num">6✓</div>
+                        <div class="sub-fach-count" id="subCount6">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="direction-switch">
+                <button type="button" id="dirWord" class="active">Wort → Übersetzung</button>
+                <button type="button" id="dirTranslation">Übersetzung → Wort</button>
+            </div>
+            <div id="quizArea">
+                <div class="quiz-card" id="quizCard">
+                    <!-- Word Line -->
+                    <div class="quiz-line">
+                        <div class="quiz-word" id="quizWord">—</div>
+                        <button class="lang-badge" id="btnLangWordToggle">EN</button>
+                        <button class="speak-btn" id="btnSpeakWord" title="Vorlesen">🔊</button>
+                    </div>
+
+                    <!-- Translation Line -->
+                    <div class="quiz-line" style="margin-top: 0.4rem;">
+                        <div class="quiz-translation hidden" id="quizTranslation">—</div>
+                        <button class="lang-badge hidden" id="btnLangTransToggle">DE</button>
+                        <button class="speak-btn hidden" id="btnSpeakTranslation" title="Vorlesen">🔊</button>
+                    </div>
+
+                    <div class="quiz-hint" id="quizHint">Tippe für Lösung</div>
+                    <div class="quiz-buttons" id="quizButtons" style="display: none;">
+                        <button class="btn btn-success" id="btnCorrect">✓</button>
+                        <button class="btn btn-danger" id="btnWrong">✗</button>
+                    </div>
+                </div>
+            </div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <p>Keine Vokabeln vorhanden.</p>
+                <p>Lade eine TXT-Datei.</p>
+            </div>
+        </div>
+    </div>
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="infoModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Einstellungen & Info ⚙️</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-section">
+                <div class="modal-section-title">🔊 Sprachausgabe</div>
+                <div class="modal-text">
+                    <label style="display:block; margin-bottom:0.2rem; font-size:0.8rem;">Sprache für Wort:</label>
+                    <select id="selectLangWord" class="modal-code" style="width:100%; margin-bottom:0.5rem;"></select>
+
+                    <label style="display:block; margin-bottom:0.2rem; font-size:0.8rem;">Sprache für
+                        Übersetzung:</label>
+                    <select id="selectLangTrans" class="modal-code" style="width:100%;"></select>
+                </div>
+            </div>
+            <div class="modal-section">
+                <div class="modal-section-title">📅 Zeitplan</div>
+                <div class="modal-text">
+                    Fach 1: 1 Tag | Fach 2: 3 Tage | Fach 3: 7 Tage<br>
+                    Fach 4: 14 Tage | Fach 5: 30 Tage | Fach 6: 60 Tage<br>
+                    Fach 7: 🎉 Fertig!
+                </div>
+            </div>
+            <div class="modal-section">
+                <div class="modal-section-title">🚀 Session-Ziel</div>
+                <div class="modal-text">
+                    6 Sub-Fächer pro Session. Erst wenn alle erreicht sind, wandert das Wort im Hauptsystem weiter.
+                </div>
+            </div>
+            <div class="modal-section">
+                <div class="modal-section-title">⚠️ Regeln</div>
+                <div class="modal-text">
+                    <strong>Level 1-3:</strong> Fehler = trotzdem Aufstieg<br>
+                    <strong>Level 4-6:</strong> Fehler = zurück zu Fach 1!
+                </div>
+            </div>
+            <div class="modal-section">
+                <div class="modal-section-title">💾 Speichern</div>
+                <div class="modal-text">
+                    Export speichert auch den nächsten Abfragezeitpunkt. Datei landet im
+                    <strong>Downloads-Ordner</strong>.
+                    <br><br><em>Format: Wort;Übersetzung;Fach;Timestamp</em>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="modal-footer-brand">STRAWARS Vokabeltrainer</div>
+            </div>
+        </div>
+    </div>
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal confirm-modal">
+            <div class="modal-header">
+                <div class="modal-title">⚠️ Bestätigen</div>
+                <button class="modal-close" id="btnCloseConfirm">✕</button>
+            </div>
+            <div class="modal-text" id="confirmMessage">Bist du sicher?</div>
+            <div class="btn-row">
+                <button class="btn btn-cancel btn-sm" id="btnConfirmCancel">Abbrechen</button>
+                <button class="btn btn-confirm btn-sm" id="btnConfirmOk">OK</button>
+            </div>
+        </div>
+    </div>
+    <!-- Backup Modal -->
+    <div class="modal-overlay" id="backupModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">💾 Datensicherung</div>
+                <button class="modal-close" id="btnCloseBackup">✕</button>
+            </div>
+            <div class="modal-text">
+                Da das Speichern als Datei in der App oft nicht klappt, kopiere diesen Text und speichere ihn in deinen
+                Notizen!
+            </div>
+            <textarea id="backupTextarea" readonly class="modal-code"
+                style="width:100%; height:120px; font-size:0.7rem; resize:none;"></textarea>
+            <div class="btn-row" style="margin-top:0.75rem;">
+                <button class="btn btn-primary btn-block" id="btnCopyBackup">📋 Code kopieren</button>
+            </div>
+            <div style="margin-top:0.75rem; border-top:1px solid var(--border); padding-top:0.75rem;">
+                <button class="btn btn-outline btn-block btn-sm" id="btnDownloadBackup">📂 Trotzdem als Datei
+                    speichern</button>
+            </div>
+        </div>
+    </div>
+    <!-- Import Decision Modal -->
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">📂 Datei importieren</div>
+                <button class="modal-close" id="btnCloseImportModal">✕</button>
+            </div>
+            <div class="modal-text">
+                Möchtest du eine komplett neue Kartei starten (altes wird gelöscht) oder die neuen Vokabeln zur
+                bestehenden Kartei hinzufügen?
+            </div>
+            <div class="btn-row" style="margin-top: 1rem; flex-direction: column; gap: 0.75rem;">
+                <button class="btn btn-success btn-block" id="btnImportAppend">➕ Zum Pool hinzufügen
+                    (Empfohlen)</button>
+                <button class="btn btn-danger btn-block" id="btnImportReplace">✨ Alles löschen & neu starten</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+    <!-- Loop Overlay -->
+    <div class="overlay" id="loopOverlay">
+        <div class="loop-content">
+            <div class="loop-word" id="loopWordDisplay">...</div>
+            <div class="loop-translation" id="loopTransDisplay">...</div>
+        </div>
+        <div class="loop-controls">
+            <button class="loop-btn stop" id="btnStopLoop">⏹ Stopp</button>
+            <button class="loop-btn" id="btnTogglePauseLoop">⏸ Pause</button>
+        </div>
+        <div style="margin-top: 1rem; font-size: 0.9rem; opacity: 0.7;">Audio-Loop aktiv</div>
+    </div>
+
+    <!-- Debug Console REMOVED -->
+    <div style="height: 50px;"></div> <!-- Spacer -->
+
+    <script>
+        // --- PROD MODE ---
+        function log(msg, type) {
+            // console.log(msg); // Optional: keep for dev
+        }
+
+        const STORAGE_KEY = 'vokabeltrainer-strawars';
+        const SETTINGS_KEY = 'vokabeltrainer-settings';
+        const MAX_BOX = 7;
+        const SUB_BOX_MAX = 6;
+        const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+        const BOX_INTERVALS = [1, 3, 7, 14, 30, 60];
+        let cards = [];
+        let currentCard = null;
+        let solutionRevealed = false;
+        let quizDirection = 'word';
+        let sessionLimit = 25;
+        let sessionCards = [];
+        let sessionActive = false;
+        let importedFileName = 'vokabeln';
+        let confirmCallback = null;
+        let pendingImportText = ''; // Temp store for import content
+        let pendingImportName = ''; // Temp store for import filename
+
+        // DOM Elements
+        const fileInput = document.getElementById('fileInput');
+        const btnImport = document.getElementById('btnImport');
+        const btnExport = document.getElementById('btnExport');
+        const quizCard = document.getElementById('quizCard');
+        const quizWord = document.getElementById('quizWord');
+        const quizTranslation = document.getElementById('quizTranslation');
+        const quizHint = document.getElementById('quizHint');
+        const quizButtons = document.getElementById('quizButtons');
+        const btnCorrect = document.getElementById('btnCorrect');
+        const btnWrong = document.getElementById('btnWrong');
+        const emptyState = document.getElementById('emptyState');
+        const btnEdit = document.getElementById('btnEdit');
+        const btnNewDeck = document.getElementById('btnNewDeck');
+        const editPanel = document.getElementById('editPanel');
+        const editTextarea = document.getElementById('editTextarea');
+        const btnSaveEdit = document.getElementById('btnSaveEdit');
+        const btnCancelEdit = document.getElementById('btnCancelEdit');
+        const dirWord = document.getElementById('dirWord');
+        const dirTranslation = document.getElementById('dirTranslation');
+        const btnReset = document.getElementById('btnReset');
+        const sessionSlider = document.getElementById('sessionSlider');
+        const sessionLimitValue = document.getElementById('sessionLimitValue');
+        const btnStartSession = document.getElementById('btnStartSession');
+        const dashboardCard = document.getElementById('dashboardCard');
+        const quizCardContainer = document.getElementById('quizCardContainer');
+        const sessionProgress = document.getElementById('sessionProgress');
+        const importCard = document.getElementById('importCard');
+        const btnResume = document.getElementById('btnResume');
+        const btnPause = document.getElementById('btnPause');
+        const activeCountEl = document.getElementById('activeCount');
+        const completedCountEl = document.getElementById('completedCount');
+        const btnInfo = document.getElementById('btnInfo');
+        const infoModal = document.getElementById('infoModal');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnTheme = document.getElementById('btnTheme');
+        const toast = document.getElementById('toast');
+        const sessionPreview = document.getElementById('sessionPreview');
+        const confirmModal = document.getElementById('confirmModal');
+        const btnCloseConfirm = document.getElementById('btnCloseConfirm');
+        const btnConfirmCancel = document.getElementById('btnConfirmCancel');
+        const btnConfirmOk = document.getElementById('btnConfirmOk');
+        const confirmMessage = document.getElementById('confirmMessage');
+        // Import Modal Elements
+        const importModal = document.getElementById('importModal');
+        const btnCloseImportModal = document.getElementById('btnCloseImportModal');
+        const btnImportReplace = document.getElementById('btnImportReplace');
+        const btnImportAppend = document.getElementById('btnImportAppend');
+
+        // ========== THEME ==========
+        // ========== THEME & SETTINGS ==========
+        function loadTheme() {
+            const settings = localStorage.getItem(SETTINGS_KEY);
+            if (settings) {
+                const s = JSON.parse(settings);
+                if (s.theme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    btnTheme.textContent = '☀️';
+                }
+                if (s.langWord) userLangWord = s.langWord;
+                if (s.langTrans) userLangTrans = s.langTrans;
+            }
+        }
+
+        function saveSettings() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const settings = {
+                theme: isDark ? 'dark' : 'light',
+                langWord: userLangWord,
+                langTrans: userLangTrans
+            };
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                btnTheme.textContent = '🌙';
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                btnTheme.textContent = '☀️';
+            }
+            saveSettings();
+        }
+
+        // ========== LOAD & SAVE ==========
+        function load() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                cards = raw ? JSON.parse(raw) : [];
+                // Sanitize
+                cards = cards.map(c => {
+                    let box = parseInt(c.box, 10);
+                    if (isNaN(box) || box < 0 || box > MAX_BOX) box = 0;
+                    c.box = box;
+
+                    let nextReview = parseInt(c.nextReview, 10);
+                    if (isNaN(nextReview)) nextReview = 0;
+                    c.nextReview = nextReview;
+
+                    if (box >= 1 && box <= 6 && c.nextReview === 0) {
+                        c.nextReview = Date.now();
+                    }
+                    return c;
+                });
+            } catch { cards = []; }
+        }
+        function save() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+        }
+
+        // ========== CUSTOM CONFIRM ==========
+        function showConfirm(message, callback) {
+            confirmMessage.textContent = message;
+            confirmCallback = callback;
+            confirmModal.classList.add('open');
+        }
+        function hideConfirm() {
+            confirmModal.classList.remove('open');
+            confirmCallback = null;
+        }
+
+        // ========== IMPORT/EXPORT ==========
+        function parseTxtLine(line) {
+            const trimmed = line.trim();
+            if (!trimmed) return null;
+            const parts = trimmed.split(';').map(s => s.trim());
+            if (parts.length < 2) return null;
+            const word = parts[0];
+            const translation = parts[1];
+            let box = 0;
+            let nextReview = 0;
+            if (parts.length >= 3) {
+                const n = parseInt(parts[2], 10);
+                if (!isNaN(n) && n >= 0 && n <= MAX_BOX) box = n;
+            }
+            if (parts.length >= 4) {
+                const ts = parseInt(parts[3], 10);
+                if (!isNaN(ts)) nextReview = ts;
+            }
+            return { word, translation, box, nextReview };
+        }
+        function resetDeck() {
+            cards = [];
+            fileInput.value = '';
+            importedFileName = 'vokabeln';
+            save();
+            updateUI();
+            editPanel.classList.remove('open');
+        }
+        function importTxt(text, fileName = 'vokabeln') {
+            const lines = text.split(/\r?\n/);
+            const imported = [];
+            lines.forEach(line => {
+                const card = parseTxtLine(line);
+                if (card) imported.push(card);
+            });
+            cards = imported;
+            if (fileName) importedFileName = fileName.replace('.txt', '').replace(/\s+/g, '_');
+            save();
+            updateUI();
+            return imported.length;
+        }
+        async function exportTxt() {
+            const lines = cards.map(c => `${c.word};${c.translation};${(c.box !== undefined ? c.box : 0)};${(c.nextReview !== undefined ? c.nextReview : 0)}`);
+            const content = lines.join('\n');
+
+            // Show Modal with content
+            backupTextarea.value = content;
+            backupModal.classList.add('open');
+        }
+
+        function downloadFileFallback() {
+            const content = backupTextarea.value;
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0, 10);
+            const timeStr = now.toTimeString().slice(0, 5).replace(':', '-');
+            const fileName = `${importedFileName}_${dateStr}_${timeStr}.txt`;
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('✅ Download gestartet');
+        }
+
+        // ========== HELPER ==========
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+        function setNextReview(card) {
+            const box = card.box || 1;
+            if (box === 0 || box >= MAX_BOX) return;
+            const days = (BOX_INTERVALS[box - 1] !== undefined) ? BOX_INTERVALS[box - 1] : 1;
+            card.nextReview = Date.now() + days * ONE_DAY_MS;
+        }
+        function isDue(card) {
+            if (card.box === 0 || card.box >= MAX_BOX) return false;
+            if (!card.nextReview) return true;
+            return Date.now() >= card.nextReview;
+        }
+        function getDueCards() { return cards.filter(c => c.box >= 1 && c.box <= 6 && isDue(c)); }
+        function getPoolCards() { return cards.filter(c => c.box === 0); }
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // ========== SESSION PREVIEW ==========
+        function updateSessionPreview() {
+            const limit = parseInt(sessionSlider.value, 10);
+            const dueCards = getDueCards();
+            const poolCards = getPoolCards();
+            const distribution = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+            let filledCount = 0;
+            for (let box = 1; box <= 6; box++) {
+                if (filledCount >= limit) break;
+                const dueInBox = dueCards.filter(c => c.box === box);
+                const take = Math.min(dueInBox.length, limit - filledCount);
+                distribution[box] = take;
+                filledCount += take;
+            }
+            if (filledCount < limit) {
+                const takePool = Math.min(poolCards.length, limit - filledCount);
+                distribution[0] = takePool;
+                filledCount += takePool;
+            }
+            let html = '';
+            if (distribution[0] > 0) html += `<span class="session-preview-item">Pool: ${distribution[0]}</span>`;
+            for (let b = 1; b <= 6; b++) {
+                if (distribution[b] > 0) html += `<span class="session-preview-item">F${b}: ${distribution[b]}</span>`;
+            }
+            if (filledCount === 0) html = '<span class="session-preview-item">Keine Karten</span>';
+            sessionPreview.innerHTML = html;
+        }
+
+        // ========== SESSION LOGIC ==========
+        function buildSessionQueue() {
+            const due = getDueCards();
+            const pool = getPoolCards();
+            const dueCount = Math.min(due.length, sessionLimit);
+            const fillCount = Math.min(pool.length, sessionLimit - dueCount);
+            return shuffle([...due.slice(0, dueCount), ...pool.slice(0, fillCount)]);
+        }
+        function initSubSystem() {
+            sessionCards = [];
+            sessionActive = true;
+            buildSessionQueue().forEach((card, index) => {
+                sessionCards.push({
+                    word: card.word,
+                    translation: card.translation,
+                    originalBox: card.box,
+                    originalIndex: cards.indexOf(card),
+                    subBox: 1,
+                    id: Date.now() + index,
+                    firstAttemptWrong: false
+                });
+            });
+        }
+        function getActiveCards() { return sessionCards.filter(c => c.subBox < SUB_BOX_MAX); }
+        function getCompletedCards() { return sessionCards.filter(c => c.subBox >= SUB_BOX_MAX); }
+        function getNextCard() {
+            const active = getActiveCards();
+            if (active.length === 0) return null;
+            return active[Math.floor(Math.random() * active.length)];
+        }
+        function updateSubBoxDisplay() {
+            for (let i = 1; i <= SUB_BOX_MAX; i++) {
+                const count = sessionCards.filter(c => c.subBox === i).length;
+                document.getElementById(`subCount${i}`).textContent = count;
+                const fachEl = document.getElementById(`subFach${i}`);
+                fachEl.classList.remove('active', 'completed');
+                if (i === SUB_BOX_MAX && count > 0) fachEl.classList.add('completed');
+                else if (currentCard && currentCard.subBox === i) fachEl.classList.add('active');
+            }
+            activeCountEl.textContent = getActiveCards().length;
+            completedCountEl.textContent = getCompletedCards().length;
+            sessionProgress.textContent = `(${getCompletedCards().length}/${sessionCards.length})`;
+        }
+        function moveCardInSubSystem(correct) {
+            if (!currentCard) return;
+            if (correct) {
+                currentCard.subBox = Math.min(currentCard.subBox + 1, SUB_BOX_MAX);
+            } else {
+                currentCard.subBox = 1;
+                if (currentCard.originalBox >= 4) currentCard.firstAttemptWrong = true;
+            }
+            updateSubBoxDisplay();
+        }
+        function finalizeSession() {
+            sessionCards.forEach(sc => {
+                const oc = cards[sc.originalIndex];
+                if (!oc) return;
+                if (sc.firstAttemptWrong && sc.originalBox >= 4) oc.box = 1;
+                else if (oc.box < MAX_BOX) oc.box = Math.min(oc.box + 1, 6);
+                if (oc.box >= 1 && oc.box < MAX_BOX) setNextReview(oc);
+            });
+            save();
+        }
+
+        // ========== SESSION CONTROL ==========
+        function startSession() {
+            initSubSystem();
+            if (sessionCards.length === 0) { showToast('Keine Karten!'); return; }
+            btnResume.style.display = 'none';
+            importCard.style.display = 'none';
+            dashboardCard.style.display = 'none';
+            quizCardContainer.style.display = 'block';
+            showQuiz();
+        }
+        function pauseSession() {
+            quizCardContainer.style.display = 'none';
+            importCard.style.display = 'block';
+            dashboardCard.style.display = 'block';
+            if (getActiveCards().length > 0) btnResume.style.display = 'block';
+        }
+        function resumeSession() {
+            importCard.style.display = 'none';
+            dashboardCard.style.display = 'none';
+            quizCardContainer.style.display = 'block';
+            btnResume.style.display = 'none';
+            if (currentCard) {
+                emptyState.style.display = 'none';
+                quizWord.textContent = getQuestion(currentCard);
+                quizTranslation.textContent = getAnswer(currentCard);
+                quizTranslation.classList.toggle('hidden', !solutionRevealed);
+                btnSpeakTranslation.classList.toggle('hidden', !solutionRevealed);
+                btnLangTransToggle.classList.toggle('hidden', !solutionRevealed); // Toggle badge
+                quizHint.style.display = solutionRevealed ? 'none' : 'block';
+                quizButtons.style.display = solutionRevealed ? 'flex' : 'none';
+                updateSubBoxDisplay();
+            } else showQuiz();
+        }
+        function endSession() {
+            if (sessionActive) { finalizeSession(); sessionActive = false; }
+            sessionCards = [];
+            currentCard = null;
+            quizCardContainer.style.display = 'none';
+            importCard.style.display = 'block';
+            dashboardCard.style.display = 'block';
+            btnResume.style.display = 'none';
+            updateCounts();
+            showToast('Session fertig!');
+        }
+
+        // ========== QUIZ ==========
+        function getQuestion(card) { return quizDirection === 'word' ? card.word : card.translation; }
+        function getAnswer(card) { return quizDirection === 'word' ? card.translation : card.word; }
+        function refreshCurrentCardDisplay() {
+            if (!currentCard) return;
+            solutionRevealed = false;
+            quizWord.textContent = getQuestion(currentCard);
+            quizTranslation.textContent = getAnswer(currentCard);
+            quizTranslation.classList.add('hidden');
+            quizHint.style.display = 'block';
+            quizButtons.style.display = 'none';
+        }
+        function showQuiz() {
+            const card = getNextCard();
+            if (!card) { endSession(); return; }
+            emptyState.style.display = 'none';
+            currentCard = card;
+            solutionRevealed = false;
+            quizWord.textContent = getQuestion(card);
+            quizTranslation.textContent = getAnswer(card);
+            quizTranslation.textContent = getAnswer(card);
+            quizTranslation.classList.add('hidden');
+            btnSpeakTranslation.classList.add('hidden');
+            btnLangTransToggle.classList.add('hidden'); // Hide badge
+            quizHint.style.display = 'block';
+            quizButtons.style.display = 'none';
+            updateSubBoxDisplay();
+        }
+        function revealSolution() {
+            if (!currentCard || solutionRevealed) return;
+            solutionRevealed = true;
+            quizTranslation.classList.remove('hidden');
+            btnSpeakTranslation.classList.remove('hidden');
+            btnLangTransToggle.classList.remove('hidden'); // Show badge
+            quizHint.style.display = 'none';
+            quizButtons.style.display = 'flex';
+        }
+        function answer(correct) {
+            if (!currentCard) return;
+            moveCardInSubSystem(correct);
+            showQuiz();
+        }
+
+        // ========== TTS (Text-to-Speech) ==========
+        const btnSpeakWord = document.getElementById('btnSpeakWord');
+        const btnSpeakTranslation = document.getElementById('btnSpeakTranslation');
+        const selectLangWord = document.getElementById('selectLangWord');
+        const selectLangTrans = document.getElementById('selectLangTrans');
+        const btnLangWordToggle = document.getElementById('btnLangWordToggle');
+        const btnLangTransToggle = document.getElementById('btnLangTransToggle');
+
+        let availableVoices = [];
+        let userLangWord = 'en-US'; // Default
+        let userLangTrans = 'de-DE'; // Default
+
+        // Presets for quick toggle
+        const LANG_PRESETS = [
+            { code: 'de-DE', label: 'DE' },
+            { code: 'en-US', label: 'EN' },
+            { code: 'ru-RU', label: 'RU' },
+            { code: 'es-ES', label: 'ES' },
+            { code: 'fr-FR', label: 'FR' },
+            { code: 'it-IT', label: 'IT' }
+        ];
+
+        function getLangLabel(code) {
+            const p = LANG_PRESETS.find(p => code.startsWith(p.code.split('-')[0]));
+            return p ? p.label : code.substring(0, 2).toUpperCase();
+        }
+
+        function cycleLanguage(currentCode) {
+            const idx = LANG_PRESETS.findIndex(p => p.code === currentCode);
+            let nextIdx = 0;
+            if (idx !== -1) {
+                nextIdx = (idx + 1) % LANG_PRESETS.length;
+            }
+            return LANG_PRESETS[nextIdx].code;
+        }
+
+        function updateLangButtons() {
+            try {
+                if (btnLangWordToggle) btnLangWordToggle.textContent = getLangLabel(userLangWord);
+                if (btnLangTransToggle) btnLangTransToggle.textContent = getLangLabel(userLangTrans);
+
+                // Sync selects
+                if (selectLangWord && selectLangWord.value !== userLangWord) selectLangWord.value = userLangWord;
+                if (selectLangTrans && selectLangTrans.value !== userLangTrans) selectLangTrans.value = userLangTrans;
+            } catch (e) { log('Error updating lang buttons: ' + e.message, 'error'); }
+        }
+
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) {
+                log('SpeechSynthesis API not found', 'warn');
+                return;
+            }
+
+            try {
+                availableVoices = window.speechSynthesis.getVoices();
+                log(`Voices loaded: ${availableVoices.length}`);
+
+                if (availableVoices.length === 0) return;
+
+                // Helper to populate select
+                const populate = (select, selectedLang) => {
+                    if (!select) return;
+                    select.innerHTML = '';
+                    availableVoices.sort((a, b) => a.name.localeCompare(b.name));
+                    availableVoices.forEach(voice => {
+                        const opt = document.createElement('option');
+                        opt.value = voice.lang;
+                        opt.textContent = `${voice.name} (${voice.lang})`;
+                        if (voice.lang === selectedLang) opt.selected = true;
+                        select.appendChild(opt);
+                    });
+                    select.value = selectedLang;
+                };
+
+                populate(selectLangWord, userLangWord);
+                populate(selectLangTrans, userLangTrans);
+                updateLangButtons();
+            } catch (e) {
+                log('Error loading voices: ' + e.message, 'error');
+            }
+        }
+
+        // Safety check for voice loading
+        if ('speechSynthesis' in window) {
+            if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }
+            // Also try immediately
+            setTimeout(loadVoices, 100);
+            setTimeout(loadVoices, 1000); // Retry later
+        } else {
+            log('TTS disabled (feature missing)', 'warn');
+            // Do NOT hide buttons, let user see them (maybe API loads late)
+            // document.querySelectorAll('.speak-btn').forEach(b => b.style.display = 'none');
+            // document.getElementById('btnStartLoop').style.display = 'none';
+        }
+
+        function speak(text, lang) {
+            if (!text || text === '—') return;
+            if (!('speechSynthesis' in window)) {
+                showToast('Sprachausgabe nicht verfügbar');
+                return;
+            }
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                const voice = availableVoices.find(v => v.lang === lang);
+                if (voice) utterance.voice = voice;
+                utterance.rate = 1.0;
+
+                utterance.onerror = (e) => {
+                    showToast('TTS Error: ' + (e.error || 'Unknown'));
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                showToast('TTS Exception: ' + e.message);
+            }
+        }
+
+        btnSpeakWord.addEventListener('click', (e) => {
+            e.stopPropagation();
+            speak(quizWord.textContent, userLangWord);
+        });
+
+        btnSpeakTranslation.addEventListener('click', (e) => {
+            e.stopPropagation();
+            speak(quizTranslation.textContent, userLangTrans);
+        });
+
+        selectLangWord.addEventListener('change', () => {
+            userLangWord = selectLangWord.value;
+            updateLangButtons();
+            saveSettings();
+        });
+
+        selectLangTrans.addEventListener('change', () => {
+            userLangTrans = selectLangTrans.value;
+            updateLangButtons();
+            saveSettings();
+        });
+
+        btnLangWordToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            userLangWord = cycleLanguage(userLangWord);
+            updateLangButtons();
+            saveSettings();
+        });
+
+        btnLangTransToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            userLangTrans = cycleLanguage(userLangTrans);
+            updateLangButtons();
+            saveSettings();
+        });
+
+        // ========== AUDIO LOOP ==========
+        const loopOverlay = document.getElementById('loopOverlay');
+        const loopWordDisplay = document.getElementById('loopWordDisplay');
+        const loopTransDisplay = document.getElementById('loopTransDisplay');
+        const btnStartLoop = document.getElementById('btnStartLoop');
+        const btnStopLoop = document.getElementById('btnStopLoop');
+        const btnTogglePauseLoop = document.getElementById('btnTogglePauseLoop');
+
+        let loopActive = false;
+        let loopPaused = false;
+        let loopIndex = 0;
+        let loopTimeout = null;
+
+        function wait(ms) { return new Promise(resolve => loopTimeout = setTimeout(resolve, ms)); }
+
+        function speakPromise(text, lang) {
+            return new Promise((resolve, reject) => {
+                if (!loopActive) { reject('stopped'); return; }
+
+                // If text is empty or dash, skip immediately
+                if (!text || text === '—') { resolve(); return; }
+
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+
+                // Voice matching
+                const voice = availableVoices.find(v => v.lang === lang);
+                if (voice) utterance.voice = voice;
+
+                utterance.rate = 0.9; // Slightly slower for learning
+
+                utterance.onend = () => resolve();
+                utterance.onerror = (e) => {
+                    // Check if it was cancelled intentionally
+                    if (loopActive) resolve();
+                    else {
+                        showToast('Loop TTS Error: ' + (e.error || '?'));
+                        reject(e);
+                    }
+                };
+
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        async function loopSequence() {
+            if (!loopActive) return;
+            if (loopPaused) {
+                await wait(500);
+                loopSequence();
+                return;
+            }
+
+            // Get cards - use sessionCards or fallback to all active cards if session empty?
+            // User context is "in session", so sessionCards.
+            // User context is "in session", so sessionCards.
+            const cardsToPlay = sessionCards.length > 0 ? sessionCards : cards.filter(c => (c.box !== undefined ? c.box : 0) > 0);
+
+            if (cardsToPlay.length === 0) {
+                showToast('Keine Karten zum Abspielen.');
+                stopLoop();
+                return;
+            }
+
+            const card = cardsToPlay[loopIndex % cardsToPlay.length];
+
+            // 1. Show & Speak Word
+            loopWordDisplay.textContent = getQuestion(card); // Use current global quizDirection!
+            loopTransDisplay.textContent = '...';
+            // Determine lang based on global quizDirection
+            // If quizDirection is 'word' (DE->EN typically), then Question is Word (Lang A), Answer is Trans (Lang B)
+            // But userLangWord / userLangTrans are fixed to the fields.
+            // Let's assume: Word Field uses userLangWord, Trans uses userLangTrans.
+
+            const questionText = card.word;
+            const questionLang = userLangWord;
+            const answerText = card.translation;
+            const answerLang = userLangTrans;
+
+            // Wait a bit before starting
+            await wait(500);
+            if (!loopActive) return;
+
+            // Speak Word
+            loopWordDisplay.textContent = questionText;
+            try {
+                await speakPromise(questionText, questionLang);
+            } catch (e) { if (e === 'stopped') return; }
+
+            // Pause for thinking
+            if (!loopActive) return;
+            await wait(2000);
+
+            // 2. Show & Speak Translation
+            loopTransDisplay.textContent = answerText;
+            try {
+                await speakPromise(answerText, answerLang);
+            } catch (e) { if (e === 'stopped') return; }
+
+            // Pause before next card
+            if (!loopActive) return;
+            await wait(1500);
+
+            // Next
+            loopIndex++;
+            loopSequence();
+        }
+
+        function startLoop() {
+            if (sessionCards.length === 0) {
+                showToast('Bitte erst eine Session starten!');
+                return;
+            }
+            loopActive = true;
+            loopPaused = false;
+            loopIndex = 0;
+            loopOverlay.classList.add('open');
+            // Prevent device sleep? (WakeLock API - advanced, maybe later)
+            loopSequence();
+        }
+
+        function stopLoop() {
+            loopActive = false;
+            if (loopTimeout) clearTimeout(loopTimeout);
+            window.speechSynthesis.cancel(); // Stop speaking immediately
+            loopOverlay.classList.remove('open');
+        }
+
+        function togglePauseLoop() {
+            loopPaused = !loopPaused;
+            btnTogglePauseLoop.textContent = loopPaused ? '▶ Weiter' : '⏸ Pause';
+            if (!loopPaused) {
+                // Determine if we need to restart/resume logic? 
+                // loopSequence handles resume via loopPaused check.
+                window.speechSynthesis.resume();
+            } else {
+                window.speechSynthesis.pause();
+            }
+        }
+
+        btnStartLoop.addEventListener('click', startLoop);
+        btnStopLoop.addEventListener('click', stopLoop);
+        btnTogglePauseLoop.addEventListener('click', togglePauseLoop);
+
+
+        // ========== UI ==========
+        function updateCounts() {
+            document.getElementById('count0').textContent = cards.filter(c => (c.box !== undefined ? c.box : 0) === 0).length;
+            for (let b = 1; b <= MAX_BOX; b++) {
+                document.getElementById(`count${b}`).textContent = cards.filter(c => (c.box !== undefined ? c.box : 0) === b).length;
+            }
+            updateSessionPreview();
+        }
+        function updateUI() { updateCounts(); }
+
+        // ========== EVENT LISTENERS ==========
+        // fileInput listener moved to bottom to use new modal logic
+
+        // ✅ CUSTOM CONFIRM - KEIN NATIVES confirm() MEHR!
+        btnReset.addEventListener('click', () => {
+            showConfirm('Kartei komplett leeren? Alle Vokabeln werden gelöscht.', () => {
+                resetDeck();
+                showToast('Kartei geleert.');
+            });
+        });
+
+        btnNewDeck.addEventListener('click', () => {
+            showConfirm('Neue Kartei anlegen? Alle Vokabeln werden gelöscht.', () => {
+                resetDeck();
+                showToast('Neue Kartei erstellt.');
+            });
+        });
+
+        const btnImportPaste = document.getElementById('btnImportPaste');
+        if (btnImportPaste) {
+            btnImportPaste.addEventListener('click', async () => {
+                let text = '';
+                try {
+                    if (navigator.clipboard && navigator.clipboard.readText) {
+                        text = await navigator.clipboard.readText();
+                    }
+                } catch (e) { console.log('Clipboard read failed', e); }
+
+                if (!text) {
+                    editTextarea.value = '';
+                    editTextarea.placeholder = 'Füge hier deinen gespeicherten Code ein...';
+                    editPanel.classList.add('open');
+                    showToast('Bitte Code einfügen');
+                    return;
+                }
+
+                const count = importTxt(text, 'import_clip');
+                if (count > 0) showToast(`${count} Karten geladen!`);
+                else {
+                    editTextarea.value = text;
+                    editPanel.classList.add('open');
+                    showToast('Prüfe den Code...');
+                }
+            });
+        }
+
+        btnImport.addEventListener('click', () => fileInput.click());
+        btnExport.addEventListener('click', exportTxt);
+        quizCard.addEventListener('click', () => { if (!solutionRevealed) revealSolution(); });
+        btnCorrect.addEventListener('click', (e) => { e.stopPropagation(); answer(true); });
+        btnWrong.addEventListener('click', (e) => { e.stopPropagation(); answer(false); });
+        btnEdit.addEventListener('click', () => {
+            editTextarea.value = cards.map(c => `${c.word};${c.translation};${c.box !== undefined ? c.box : 0}`).join('\n');
+            editPanel.classList.add('open');
+        });
+        btnCancelEdit.addEventListener('click', () => editPanel.classList.remove('open'));
+        btnSaveEdit.addEventListener('click', () => {
+            const count = importTxt(editTextarea.value, importedFileName);
+            editPanel.classList.remove('open');
+            showToast(`${count} Vokabel(n) gespeichert.`);
+        });
+        dirWord.addEventListener('click', () => {
+            quizDirection = 'word';
+            dirWord.classList.add('active');
+            dirTranslation.classList.remove('active');
+            refreshCurrentCardDisplay();
+        });
+        dirTranslation.addEventListener('click', () => {
+            quizDirection = 'translation';
+            dirTranslation.classList.add('active');
+            dirWord.classList.remove('active');
+            refreshCurrentCardDisplay();
+        });
+        sessionSlider.addEventListener('input', () => {
+            sessionLimit = parseInt(sessionSlider.value, 10);
+            sessionLimitValue.textContent = sessionLimit;
+            updateSessionPreview();
+        });
+        btnStartSession.addEventListener('click', startSession);
+        btnPause.addEventListener('click', pauseSession);
+        btnResume.addEventListener('click', resumeSession);
+        btnInfo.addEventListener('click', () => infoModal.classList.add('open'));
+        btnCloseModal.addEventListener('click', () => infoModal.classList.remove('open'));
+        infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.remove('open'); });
+        btnTheme.addEventListener('click', toggleTheme);
+
+        // Confirm Modal Events
+        btnCloseConfirm.addEventListener('click', hideConfirm);
+        btnConfirmCancel.addEventListener('click', hideConfirm);
+        btnConfirmOk.addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            hideConfirm();
+        });
+
+        // Backup Modal Listeners
+        btnCloseBackup.addEventListener('click', () => backupModal.classList.remove('open'));
+
+        btnCopyBackup.addEventListener('click', () => {
+            backupTextarea.select();
+            backupTextarea.setSelectionRange(0, 99999); // Mobile
+
+            // Try modern API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(backupTextarea.value)
+                    .then(() => showToast('✅ Code kopiert!'))
+                    .catch(err => {
+                        // Fallback execCommand
+                        document.execCommand('copy');
+                        showToast('✅ Code kopiert!');
+                    });
+            } else {
+                // Fallback
+                document.execCommand('copy');
+                showToast('✅ Code kopiert!');
+            }
+        });
+
+        btnDownloadBackup.addEventListener('click', downloadFileFallback);
+        confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) hideConfirm(); });
+
+        // Import Modal Events
+        function openImportModal(text, fileName) {
+            pendingImportText = text;
+            pendingImportName = fileName;
+            importModal.classList.add('open');
+        }
+        function closeImportModal() {
+            importModal.classList.remove('open');
+            pendingImportText = '';
+            pendingImportName = '';
+            fileInput.value = ''; // Reset file input
+        }
+        btnCloseImportModal.addEventListener('click', closeImportModal);
+        importModal.addEventListener('click', (e) => { if (e.target === importModal) closeImportModal(); });
+
+        btnImportReplace.addEventListener('click', () => {
+            if (!pendingImportText) return;
+            const count = importTxt(pendingImportText, pendingImportName); // Default behavior (replace)
+            showToast(`${count} Vokabeln neu geladen.`);
+            closeImportModal();
+        });
+
+        btnImportAppend.addEventListener('click', () => {
+            if (!pendingImportText) return;
+            const lines = pendingImportText.split(/\r?\n/);
+            let addedCount = 0;
+            lines.forEach(line => {
+                const card = parseTxtLine(line);
+                if (card) {
+                    // Force new cards to Pool (Box 0) and remove review date to be safe, 
+                    // or keep them if they are from a valid backup.
+                    // Strategy: If it looks like a backup (has box/time), keep it. 
+                    // If simple list, box 0. 
+                    // To be safe for "Refill", we might want to ensure they don't break logic.
+                    // But parseTxtLine handles that.
+                    cards.push(card);
+                    addedCount++;
+                }
+            });
+            save();
+            updateUI();
+            showToast(`${addedCount} Vokabeln hinzugefügt.`);
+            closeImportModal();
+        });
+
+        // Modified File Input Listener
+        // Modified File Input Listener - NO OPTIONAL CHAINING
+        fileInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (!files || files.length === 0) return;
+            const file = files[0];
+
+            log('File selected: ' + file.name);
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                let text = '';
+                if (ev.target && ev.target.result) {
+                    text = ev.target.result;
+                }
+                openImportModal(text, file.name);
+            };
+            reader.onerror = (e) => log('FileReader Error: ' + e, 'error');
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        // ========== INIT ==========
+        try {
+            loadTheme();
+            load();
+            updateCounts();
+            updateSessionPreview();
+        } catch (e) {
+            alert('App Init Failed: ' + e.message);
+        }
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js').then(function(reg) {
+                    console.log('ServiceWorker registered:', reg.scope);
+                }).catch(function(err){
+                    console.warn('ServiceWorker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+
+</html>

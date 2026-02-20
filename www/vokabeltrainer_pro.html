@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Vokabeltrainer Pro</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap');
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    :root {
+      --yellow: #fef08a;
+      --yellow-dark: #fde047;
+      --blue: #3b82f6;
+      --blue-dark: #1e3a8a;
+      --white: #ffffff;
+      --gray: #64748b;
+    }
+    html {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      background: linear-gradient(180deg, #fef9c3 0%, #fef08a 40%, #fde047 100%);
+      color: #1e293b;
+      padding: 1rem;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: var(--blue-dark);
+      font-size: 1.6rem;
+      margin-bottom: 0.2rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .subtitle {
+      color: var(--blue);
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+      text-align: center;
+      opacity: 0.95;
+    }
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 4px 20px rgba(30, 58, 138, 0.12);
+      border: 2px solid rgba(59, 130, 246, 0.3);
+    }
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+      margin-bottom: 1rem;
+    }
+    .btn {
+      padding: 0.9rem 1.25rem;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+    }
+    .btn-success {
+      background: #22c55e;
+      color: white;
+    }
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+    .btn-outline {
+      background: white;
+      color: var(--blue);
+      border: 2px solid var(--blue);
+    }
+    .btn-block {
+      width: 100%;
+    }
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .btn-row .btn {
+      flex: 1;
+      min-width: 120px;
+    }
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .input-row input {
+      padding: 0.9rem 1rem;
+      border: 2px solid #93c5fd;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+      min-height: 48px;
+    }
+    .input-row input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    .progress-section {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+    .progress-section-8 {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    .fach-pool {
+      background: #fef3c7;
+      border-color: #f59e0b;
+    }
+    .fach-pool .fach-num { color: #92400e; }
+    .fach-pool .fach-count { color: #d97706; }
+    .session-section {
+      margin-top: 1rem;
+    }
+    .slider-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--blue-dark);
+      margin-bottom: 0.5rem;
+    }
+    .session-section input[type="range"] {
+      width: 100%;
+      height: 8px;
+      margin-bottom: 0.75rem;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e0e7ff;
+      border-radius: 4px;
+    }
+    .fach {
+      background: #dbeafe;
+      border-radius: 8px;
+      padding: 0.4rem 0.25rem;
+      text-align: center;
+      border: 1px solid #93c5fd;
+    }
+    .fach-num {
+      font-size: 0.55rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+      margin-bottom: 0.15rem;
+    }
+    .fach-count {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--blue);
+    }
+    .quiz-card {
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      background: var(--white);
+      border-radius: 16px;
+      border: 2px solid rgba(59, 130, 246, 0.3);
+      box-shadow: 0 4px 20px rgba(30, 58, 138, 0.1);
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .quiz-card:active {
+      transform: scale(0.99);
+    }
+    .quiz-word {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+      margin-bottom: 0.5rem;
+    }
+    .quiz-translation {
+      font-size: 1.2rem;
+      color: var(--gray);
+      margin-top: 0.5rem;
+    }
+    .quiz-translation.hidden {
+      display: none;
+    }
+    .quiz-hint {
+      font-size: 0.8rem;
+      color: var(--gray);
+      margin-top: 0.75rem;
+      opacity: 0.8;
+    }
+    .quiz-buttons {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+      width: 100%;
+      max-width: 320px;
+    }
+    .quiz-buttons .btn {
+      flex: 1;
+      min-height: 52px;
+      font-size: 1rem;
+    }
+    .empty-state {
+      color: var(--gray);
+      font-size: 1rem;
+      padding: 2.5rem 1rem;
+      text-align: center;
+    }
+    .empty-state p {
+      margin-bottom: 0.75rem;
+    }
+    .file-input-wrap {
+      position: relative;
+    }
+    .file-input-wrap input[type="file"] {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      left: 0;
+      top: 0;
+    }
+    .export-row {
+      margin-top: 0.75rem;
+    }
+    .edit-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .edit-row .btn {
+      flex: 1;
+    }
+    .edit-panel {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 2px solid #93c5fd;
+      display: none;
+    }
+    .edit-panel.open {
+      display: block;
+    }
+    .edit-panel textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 1rem;
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+    .edit-panel textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .edit-panel .btn-row {
+      margin-top: 0.75rem;
+    }
+    .direction-switch {
+      display: flex;
+      background: #e0e7ff;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 1rem;
+      border: 2px solid #93c5fd;
+    }
+    .direction-switch button {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--gray);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .direction-switch button.active {
+      background: var(--blue);
+      color: white;
+    }
+    @media (min-width: 500px) {
+      .input-row {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .input-row input {
+        flex: 1;
+        min-width: 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Vokabeltrainer Pro</h1>
+    <p class="subtitle">Leitner-System · TXT-Import & Export</p>
+
+    <div class="card" id="importCard">
+      <div class="section-title">TXT-Datei laden</div>
+      <p style="font-size: 0.85rem; color: var(--gray); margin-bottom: 1rem;">
+        Format: <code>Wort;Übersetzung</code> (Pool) oder <code>Wort;Übersetzung;Fach</code>
+      </p>
+      <div class="edit-row" style="margin-bottom: 0.75rem;">
+        <button class="btn btn-outline" id="btnReset">🔄 Kartei leeren</button>
+      </div>
+      <div class="file-input-wrap">
+        <input type="file" id="fileInput" accept=".txt,text/plain">
+        <button class="btn btn-primary btn-block" id="btnImport">📂 TXT-Datei laden</button>
+      </div>
+      <div class="edit-row">
+        <button class="btn btn-outline" id="btnEdit">✏️ Bearbeiten</button>
+        <button class="btn btn-outline" id="btnNewDeck">📋 Neue Kartei</button>
+      </div>
+      <div class="edit-panel" id="editPanel">
+        <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.5rem;">Vokabeln bearbeiten (Wort;Übersetzung oder Wort;Übersetzung;Fach)</label>
+        <textarea id="editTextarea" placeholder="Haus;house&#10;Baum;tree;1"></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnSaveEdit">Speichern</button>
+          <button class="btn btn-outline" id="btnCancelEdit">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="dashboardCard">
+      <button id="btnResume" class="btn btn-success btn-block" style="display:none; margin-bottom: 1rem;">▶ Laufende Session fortsetzen</button>
+      <div class="section-title">Fächer-Übersicht</div>
+      <div class="progress-section progress-section-8">
+        <div class="fach fach-pool"><div class="fach-num">Pool</div><div class="fach-count" id="count0">0</div></div>
+        <div class="fach"><div class="fach-num">1</div><div class="fach-count" id="count1">0</div></div>
+        <div class="fach"><div class="fach-num">2</div><div class="fach-count" id="count2">0</div></div>
+        <div class="fach"><div class="fach-num">3</div><div class="fach-count" id="count3">0</div></div>
+        <div class="fach"><div class="fach-num">4</div><div class="fach-count" id="count4">0</div></div>
+        <div class="fach"><div class="fach-num">5</div><div class="fach-count" id="count5">0</div></div>
+        <div class="fach"><div class="fach-num">6</div><div class="fach-count" id="count6">0</div></div>
+        <div class="fach"><div class="fach-num">7</div><div class="fach-count" id="count7">0</div></div>
+      </div>
+      <div class="session-section">
+        <label class="slider-label">Karten pro Session: <span id="sessionLimitValue">25</span></label>
+        <input type="range" id="sessionSlider" min="10" max="100" value="25">
+        <button class="btn btn-primary btn-block" id="btnStartSession">▶ Session starten</button>
+      </div>
+      <div class="export-row">
+        <button class="btn btn-outline btn-block" id="btnExport">💾 Fortschritt speichern</button>
+      </div>
+    </div>
+
+    <div class="card" id="quizCardContainer" style="display: none;">
+      <button id="btnPause" class="btn btn-outline" style="margin-bottom: 1rem; padding: 0.5rem;">🏠 Zurück zum Dashboard</button>
+      <div class="section-title">Lern-Modus <span id="sessionProgress"></span></div>
+      <div class="direction-switch">
+        <button type="button" id="dirWord" class="active">Wort → Übersetzung</button>
+        <button type="button" id="dirTranslation">Übersetzung → Wort</button>
+      </div>
+      <div id="quizArea">
+        <div class="quiz-card" id="quizCard">
+          <div class="quiz-word" id="quizWord">—</div>
+          <div class="quiz-translation hidden" id="quizTranslation">—</div>
+          <div class="quiz-hint" id="quizHint">Tippe auf die Karte für die Lösung</div>
+          <div class="quiz-buttons" id="quizButtons" style="display: none;">
+            <button class="btn btn-success" id="btnCorrect">Gewusst ✓</button>
+            <button class="btn btn-danger" id="btnWrong">Nicht gewusst ✗</button>
+          </div>
+        </div>
+      </div>
+      <div id="emptyState" class="empty-state" style="display: none;">
+        <p>Noch keine Vokabeln vorhanden.</p>
+        <p>Lade eine TXT-Datei oder füge Vokabeln manuell hinzu.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'vokabeltrainer-pro-leitner';
+    const MAX_BOX = 7;
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const BOX_INTERVALS = [1, 3, 7, 14, 30, 60];
+
+    let cards = [];
+    let currentCard = null;
+    let solutionRevealed = false;
+    let quizDirection = 'word';
+    let sessionQueue = [];
+    let sessionTotal = 0;
+    let sessionLimit = 25;
+
+    const fileInput = document.getElementById('fileInput');
+    const btnImport = document.getElementById('btnImport');
+    const btnExport = document.getElementById('btnExport');
+    const quizCard = document.getElementById('quizCard');
+    const quizWord = document.getElementById('quizWord');
+    const quizTranslation = document.getElementById('quizTranslation');
+    const quizHint = document.getElementById('quizHint');
+    const quizButtons = document.getElementById('quizButtons');
+    const btnCorrect = document.getElementById('btnCorrect');
+    const btnWrong = document.getElementById('btnWrong');
+    const emptyState = document.getElementById('emptyState');
+    const btnEdit = document.getElementById('btnEdit');
+    const btnNewDeck = document.getElementById('btnNewDeck');
+    const editPanel = document.getElementById('editPanel');
+    const editTextarea = document.getElementById('editTextarea');
+    const btnSaveEdit = document.getElementById('btnSaveEdit');
+    const btnCancelEdit = document.getElementById('btnCancelEdit');
+    const dirWord = document.getElementById('dirWord');
+    const dirTranslation = document.getElementById('dirTranslation');
+    const btnReset = document.getElementById('btnReset');
+    const sessionSlider = document.getElementById('sessionSlider');
+    const sessionLimitValue = document.getElementById('sessionLimitValue');
+    const btnStartSession = document.getElementById('btnStartSession');
+    const dashboardCard = document.getElementById('dashboardCard');
+    const quizCardContainer = document.getElementById('quizCardContainer');
+    const sessionProgress = document.getElementById('sessionProgress');
+    const importCard = document.getElementById('importCard');
+    const btnResume = document.getElementById('btnResume');
+    const btnPause = document.getElementById('btnPause');
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        cards = raw ? JSON.parse(raw) : [];
+        cards = cards.map(c => {
+          const box = c.box ?? 0;
+          if (box >= 1 && box <= 6 && (c.nextReview == null || c.nextReview === undefined)) {
+            c.nextReview = 0;
+          }
+          return c;
+        });
+      } catch {
+        cards = [];
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    }
+
+    function parseTxtLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return null;
+      const parts = trimmed.split(';').map(s => s.trim());
+      if (parts.length < 2) return null;
+      const word = parts[0];
+      const translation = parts[1];
+      let box = 0;
+      let nextReview = null;
+      if (parts.length >= 3) {
+        const n = parseInt(parts[2], 10);
+        if (!isNaN(n) && n >= 0 && n <= MAX_BOX) {
+          box = n;
+          if (n >= 1) nextReview = Date.now();
+        }
+      }
+      return { word, translation, box, nextReview };
+    }
+
+    function resetDeck() {
+      cards = [];
+      fileInput.value = '';
+      save();
+      updateUI();
+      editPanel.classList.remove('open');
+    }
+
+    function importTxt(text) {
+      const lines = text.split(/\r?\n/);
+      const imported = [];
+      lines.forEach(line => {
+        const card = parseTxtLine(line);
+        if (card) imported.push(card);
+      });
+      cards = imported;
+      save();
+      updateUI();
+      return imported.length;
+    }
+
+    function exportTxt() {
+      const lines = cards.map(c => 
+        `${c.word};${c.translation};${c.box ?? 0}`
+      );
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vokabeltrainer_fortschritt_${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function setNextReview(card) {
+      const box = card.box || 1;
+      if (box === 0 || box >= MAX_BOX) return;
+      const days = BOX_INTERVALS[box - 1] ?? 1;
+      card.nextReview = Date.now() + days * ONE_DAY_MS;
+    }
+
+    function moveCard(card, correct) {
+      if (correct) {
+        card.box = Math.min((card.box || 1) + 1, MAX_BOX);
+      } else {
+        card.box = 1;
+      }
+      if (card.box >= 1 && card.box < MAX_BOX) {
+        setNextReview(card);
+      } else if (card.box === MAX_BOX) {
+        card.nextReview = null;
+      }
+      save();
+    }
+
+    function isDue(card) {
+      if (card.box === 0) return false;
+      if (!card.nextReview) return true;
+      return Date.now() >= card.nextReview;
+    }
+
+    function getDueCards() {
+      return cards.filter(c => c.box >= 1 && c.box <= 6 && isDue(c));
+    }
+
+    function getPoolCards() {
+      return cards.filter(c => c.box === 0);
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildSessionQueue() {
+      const due = shuffle(getDueCards());
+      const pool = shuffle(getPoolCards());
+      const dueCount = Math.min(due.length, sessionLimit);
+      const fillCount = Math.min(pool.length, sessionLimit - dueCount);
+      const queue = [...due.slice(0, dueCount), ...pool.slice(0, fillCount)];
+      return shuffle(queue);
+    }
+
+    function startSession() {
+      sessionQueue = buildSessionQueue();
+      sessionTotal = sessionQueue.length;
+      if (sessionQueue.length === 0) {
+        alert('Keine Karten verfügbar. Lade Vokabeln oder prüfe den Pool und fällige Karten.');
+        return;
+      }
+      btnResume.style.display = 'none';
+      importCard.style.display = 'none';
+      dashboardCard.style.display = 'none';
+      quizCardContainer.style.display = 'block';
+      showQuiz();
+    }
+
+    function pauseSession() {
+      quizCardContainer.style.display = 'none';
+      importCard.style.display = 'block';
+      dashboardCard.style.display = 'block';
+      if (sessionQueue.length > 0 || currentCard) {
+        btnResume.style.display = 'block';
+      }
+    }
+
+    function resumeSession() {
+      importCard.style.display = 'none';
+      dashboardCard.style.display = 'none';
+      quizCardContainer.style.display = 'block';
+      btnResume.style.display = 'none';
+      if (currentCard) {
+        emptyState.style.display = 'none';
+        const done = sessionTotal - sessionQueue.length;
+        sessionProgress.textContent = `(${done}/${sessionTotal})`;
+        quizWord.textContent = getQuestion(currentCard);
+        quizTranslation.textContent = getAnswer(currentCard);
+        quizTranslation.classList.toggle('hidden', !solutionRevealed);
+        quizHint.style.display = solutionRevealed ? 'none' : 'block';
+        quizButtons.style.display = solutionRevealed ? 'flex' : 'none';
+      } else {
+        showQuiz();
+      }
+    }
+
+    function endSession() {
+      sessionQueue = [];
+      currentCard = null;
+      quizCardContainer.style.display = 'none';
+      importCard.style.display = 'block';
+      dashboardCard.style.display = 'block';
+      btnResume.style.display = 'none';
+      updateCounts();
+    }
+
+    function getQuestion(card) {
+      let q = quizDirection === 'word' ? card.word : card.translation;
+      let a = quizDirection === 'word' ? card.translation : card.word;
+      if (card.reversed) { const t = q; q = a; a = t; }
+      return q;
+    }
+    function getAnswer(card) {
+      let q = quizDirection === 'word' ? card.word : card.translation;
+      let a = quizDirection === 'word' ? card.translation : card.word;
+      if (card.reversed) { const t = q; q = a; a = t; }
+      return a;
+    }
+
+    function refreshCurrentCardDisplay() {
+      if (!currentCard) return;
+      solutionRevealed = false;
+      quizWord.textContent = getQuestion(currentCard);
+      quizTranslation.textContent = getAnswer(currentCard);
+      quizTranslation.classList.add('hidden');
+      quizHint.style.display = 'block';
+      quizButtons.style.display = 'none';
+    }
+
+    function showQuiz() {
+      if (sessionQueue.length === 0) {
+        endSession();
+        return;
+      }
+      const card = sessionQueue.shift();
+      const done = sessionTotal - sessionQueue.length;
+      sessionProgress.textContent = `(${done}/${sessionTotal})`;
+      emptyState.style.display = 'none';
+      currentCard = card;
+      solutionRevealed = false;
+      quizWord.textContent = getQuestion(card);
+      quizTranslation.textContent = getAnswer(card);
+      quizTranslation.classList.add('hidden');
+      quizHint.style.display = 'block';
+      quizButtons.style.display = 'none';
+    }
+
+    function revealSolution() {
+      if (!currentCard || solutionRevealed) return;
+      solutionRevealed = true;
+      quizTranslation.classList.remove('hidden');
+      quizHint.style.display = 'none';
+      quizButtons.style.display = 'flex';
+    }
+
+    function answer(correct) {
+      if (!currentCard) return;
+      const card = currentCard;
+      if (card.box === 0) {
+        card.box = 1;
+        setNextReview(card);
+        save();
+      } else {
+        const box = card.box || 1;
+        if (correct && box >= MAX_BOX) {
+          const umdrehen = confirm('Diese Karte ist in Fach 7. Möchtest du sie umgedreht lernen?\n\n(Antwort wird zur Frage, du musst die ursprüngliche Frage nennen. Die Karte kommt in Fach 1.)');
+          if (umdrehen) {
+            card.reversed = !card.reversed;
+            card.box = 1;
+            setNextReview(card);
+            save();
+          }
+        } else {
+          moveCard(card, correct);
+        }
+      }
+      updateCounts();
+      showQuiz();
+    }
+
+    function updateCounts() {
+      const count0El = document.getElementById('count0');
+      if (count0El) count0El.textContent = cards.filter(c => (c.box ?? 0) === 0).length;
+      for (let b = 1; b <= MAX_BOX; b++) {
+        const el = document.getElementById(`count${b}`);
+        if (el) el.textContent = cards.filter(c => (c.box ?? 0) === b).length;
+      }
+    }
+
+    function updateUI() {
+      updateCounts();
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const count = importTxt(ev.target?.result || '');
+        alert(`${count} Vokabel(n) geladen.`);
+      };
+      reader.readAsText(file, 'UTF-8');
+      e.target.value = '';
+    });
+
+    btnReset.addEventListener('click', () => {
+      if (confirm('Kartei komplett leeren? Alle Vokabeln werden gelöscht. Danach kannst du eine neue Wortliste laden.')) {
+        resetDeck();
+      }
+    });
+
+    btnImport.addEventListener('click', () => fileInput.click());
+    btnExport.addEventListener('click', exportTxt);
+
+    quizCard.addEventListener('click', () => {
+      if (solutionRevealed) return;
+      revealSolution();
+    });
+
+    btnCorrect.addEventListener('click', (e) => {
+      e.stopPropagation();
+      answer(true);
+    });
+    btnWrong.addEventListener('click', (e) => {
+      e.stopPropagation();
+      answer(false);
+    });
+
+    btnEdit.addEventListener('click', () => {
+      editTextarea.value = cards.map(c => `${c.word};${c.translation};${c.box ?? 0}`).join('\n');
+      editPanel.classList.add('open');
+    });
+    btnCancelEdit.addEventListener('click', () => {
+      editPanel.classList.remove('open');
+    });
+    btnSaveEdit.addEventListener('click', () => {
+      const count = importTxt(editTextarea.value);
+      editPanel.classList.remove('open');
+      alert(`${count} Vokabel(n) gespeichert.`);
+    });
+
+    btnNewDeck.addEventListener('click', () => {
+      if (confirm('Neue Kartei anlegen? Alle aktuellen Vokabeln werden gelöscht.')) {
+        resetDeck();
+      }
+    });
+
+    dirWord.addEventListener('click', () => {
+      quizDirection = 'word';
+      dirWord.classList.add('active');
+      dirTranslation.classList.remove('active');
+      refreshCurrentCardDisplay();
+    });
+    dirTranslation.addEventListener('click', () => {
+      quizDirection = 'translation';
+      dirTranslation.classList.add('active');
+      dirWord.classList.remove('active');
+      refreshCurrentCardDisplay();
+    });
+
+    sessionSlider.addEventListener('input', () => {
+      sessionLimit = parseInt(sessionSlider.value, 10);
+      sessionLimitValue.textContent = sessionLimit;
+    });
+
+    btnStartSession.addEventListener('click', startSession);
+    btnPause.addEventListener('click', pauseSession);
+    btnResume.addEventListener('click', resumeSession);
+
+    load();
+    updateCounts();
+  </script>
+</body>
+</html>

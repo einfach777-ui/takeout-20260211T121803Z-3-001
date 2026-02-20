@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mahjong Solitaire</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&family=Nunito:wght@600;700&display=swap');
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #14532d 0%, #166534 50%, #15803d 100%);
+      color: #1a1a1a;
+      padding: 1rem;
+    }
+    h1 {
+      color: #fef08a;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 1rem;
+      font-size: 1.5rem;
+    }
+    .game-container {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .board {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      position: relative;
+    }
+    .tile-layer {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+    .tile-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      min-height: 52px;
+    }
+    .tile-slot {
+      width: 48px;
+      height: 48px;
+      position: relative;
+    }
+    .tile {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(145deg, #fef9c3 0%, #fef08a 50%, #fde047 100%);
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 
+        0 2px 4px rgba(0,0,0,0.2),
+        inset 0 1px 0 rgba(255,255,255,0.8);
+      border: 2px solid #eab308;
+      transition: transform 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+    .tile:hover:not(.blocked) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .tile.selected {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.5);
+      transform: scale(1.05);
+    }
+    .tile.blocked {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .tile.free:not(.blocked) {
+      opacity: 1;
+    }
+    .layer-label {
+      font-size: 0.7rem;
+      color: rgba(254,240,138,0.8);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+    .controls {
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .btn-restart {
+      padding: 0.6rem 1.25rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #fef08a, #fde047);
+      color: #14532d;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .btn-restart:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 12px rgba(0,0,0,0.25);
+    }
+    .btn-restart:active {
+      transform: translateY(0);
+    }
+    .message {
+      margin-top: 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fef08a;
+      min-height: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mahjong Solitaire</h1>
+  <div class="game-container">
+    <div class="board" id="board"></div>
+    <div class="message" id="message">Klicke zwei gleiche freie Steine zum Entfernen</div>
+    <div class="controls">
+      <button class="btn-restart" id="btnRestart">Neu starten</button>
+    </div>
+  </div>
+
+  <script>
+    const SYMBOLS = ['☀', '☁', '★', '◆', '♥', '♦', '♠', '♣', '●', '▲', '■', '♦'];
+    const LAYOUT = {
+      layer0: [
+        [0,1,2,3,4,5,6,7]
+      ],
+      layer1: [
+        [null,null,2,3,4,5,null,null]
+      ]
+    };
+
+    let tiles = [];
+    let selectedTile = null;
+    let tileElements = new Map();
+
+    function createTiles() {
+      const types = [];
+      const layer0Count = 8;
+      const layer1Count = 4;
+      const totalPairs = (layer0Count + layer1Count) / 2;
+      for (let i = 0; i < totalPairs; i++) {
+        const sym = SYMBOLS[i % SYMBOLS.length];
+        types.push(sym, sym);
+      }
+      for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [types[i], types[j]] = [types[j], types[i]];
+      }
+
+      tiles = [];
+      let typeIdx = 0;
+      LAYOUT.layer0.forEach((row, rowIdx) => {
+        row.forEach((col, colIdx) => {
+          if (col !== null) {
+            tiles.push({
+              id: tiles.length,
+              layer: 0,
+              row: rowIdx,
+              col: col,
+              symbol: types[typeIdx++],
+              removed: false
+            });
+          }
+        });
+      });
+      LAYOUT.layer1.forEach((row, rowIdx) => {
+        row.forEach((col, colIdx) => {
+          if (col !== null) {
+            tiles.push({
+              id: tiles.length,
+              layer: 1,
+              row: rowIdx,
+              col: col,
+              symbol: types[typeIdx++],
+              removed: false
+            });
+          }
+        });
+      });
+    }
+
+    function hasTileAt(layer, col, row) {
+      return tiles.some(t => !t.removed && t.layer === layer && t.col === col && t.row === row);
+    }
+
+    function isFree(tile) {
+      if (tile.removed) return false;
+      if (hasTileAt(tile.layer + 1, tile.col, tile.row)) return false;
+      const left = hasTileAt(tile.layer, tile.col - 1, tile.row);
+      const right = hasTileAt(tile.layer, tile.col + 1, tile.row);
+      return !left || !right;
+    }
+
+    function getTileAt(layer, col, row) {
+      return tiles.find(t => !t.removed && t.layer === layer && t.col === col && t.row === row);
+    }
+
+    function render() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      const layers = [
+        { data: LAYOUT.layer0, layer: 0, label: 'Untere Schicht' },
+        { data: LAYOUT.layer1, layer: 1, label: 'Obere Schicht' }
+      ];
+
+      layers.forEach(({ data, layer, label }) => {
+        const layerDiv = document.createElement('div');
+        layerDiv.className = 'tile-layer';
+        const labelEl = document.createElement('div');
+        labelEl.className = 'layer-label';
+        labelEl.textContent = label;
+        layerDiv.appendChild(labelEl);
+
+        data.forEach((row, rowIdx) => {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'tile-row';
+          row.forEach((col, colIdx) => {
+            const slot = document.createElement('div');
+            slot.className = 'tile-slot';
+            if (col !== null) {
+              const tile = getTileAt(layer, col, rowIdx);
+              if (tile) {
+                const el = document.createElement('div');
+                el.className = 'tile';
+                el.textContent = tile.symbol;
+                el.dataset.id = tile.id;
+                const free = isFree(tile);
+                if (!free) el.classList.add('blocked');
+                else el.classList.add('free');
+                if (selectedTile && selectedTile.id === tile.id) el.classList.add('selected');
+                el.addEventListener('click', () => handleClick(tile));
+                slot.appendChild(el);
+                tileElements.set(tile.id, el);
+              }
+            }
+            rowDiv.appendChild(slot);
+          });
+          layerDiv.appendChild(rowDiv);
+        });
+        board.appendChild(layerDiv);
+      });
+    }
+
+    function updateTileStates() {
+      tiles.filter(t => !t.removed).forEach(t => {
+        const el = tileElements.get(t.id);
+        if (el) {
+          el.classList.toggle('blocked', !isFree(t));
+          el.classList.toggle('free', isFree(t));
+          el.classList.toggle('selected', selectedTile && selectedTile.id === t.id);
+        }
+      });
+    }
+
+    function handleClick(tile) {
+      if (tile.removed) return;
+      if (!isFree(tile)) return;
+
+      if (selectedTile === null) {
+        selectedTile = tile;
+        updateTileStates();
+        document.getElementById('message').textContent = 'Wähle den passenden Stein';
+        return;
+      }
+
+      if (selectedTile.id === tile.id) {
+        selectedTile = null;
+        updateTileStates();
+        document.getElementById('message').textContent = 'Klicke zwei gleiche freie Steine';
+        return;
+      }
+
+      if (selectedTile.symbol === tile.symbol) {
+        selectedTile.removed = true;
+        tile.removed = true;
+        selectedTile = null;
+        render();
+        updateTileStates();
+        const remaining = tiles.filter(t => !t.removed).length;
+        if (remaining === 0) {
+          document.getElementById('message').textContent = 'Gewonnen! Alle Steine entfernt.';
+          document.getElementById('board').style.pointerEvents = 'none';
+        } else {
+          document.getElementById('message').textContent = 'Klicke zwei gleiche freie Steine';
+        }
+      } else {
+        selectedTile = tile;
+        updateTileStates();
+        document.getElementById('message').textContent = 'Wähle den passenden Stein';
+      }
+    }
+
+    function init() {
+      createTiles();
+      document.getElementById('board').style.pointerEvents = 'auto';
+      document.getElementById('message').textContent = 'Klicke zwei gleiche freie Steine zum Entfernen';
+      selectedTile = null;
+      tileElements.clear();
+      render();
+    }
+
+    document.getElementById('btnRestart').addEventListener('click', init);
+    init();
+  </script>
+</body>
+</html>
